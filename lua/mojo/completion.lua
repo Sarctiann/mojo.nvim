@@ -11,8 +11,8 @@ M.keywords = {
 	-- Python-compatible
 	"as",
 	"assert",
-	"async",
-	"await",
+	"__async",
+	"__await",
 	"break",
 	"class",
 	"continue",
@@ -47,9 +47,11 @@ M.keywords = {
 	"struct",
 	"trait",
 	"var",
-	"alias",
 	"comptime",
 	"raises",
+	"type_of",
+	"origin_of",
+	"conforms_to",
 	"where",
 	"thin",
 	"abi",
@@ -65,7 +67,7 @@ M.keywords = {
 	"None",
 }
 
---- Audited against Mojo stdlib tag mojo/v1.0.0 (std/prelude/__init__.mojo).
+--- Audited against Mojo stdlib tag mojo/v1.2.0 (Mojo/stdlib/std/prelude/__init__.mojo).
 --- Python-only names dropped; capitalized types go in M.types.
 --- @type string[]
 M.builtins = {
@@ -80,9 +82,11 @@ M.builtins = {
 	"breakpoint",
 	"chr",
 	"debug_assert",
+	"deinit",
 	"divmod",
 	"enumerate",
 	"hash",
+	"hash_bytes",
 	"hex",
 	"index",
 	"input",
@@ -109,7 +113,6 @@ M.builtins = {
 	"slice",
 	"sort",
 	"swap",
-	"trait_downcast",
 	"zip",
 }
 
@@ -147,21 +150,27 @@ M.types = {
 	"OptionalPointer",
 	"Span",
 	"Array",
-	"InlineArray",
 	"StringSpan",
-	"StringDict",
 	"StringSlice",
+	"StringDict",
 	"BinaryHeap",
 	"WeakPointer",
 	"UnsafePointer",
 	"Allocation",
 	"ThinAllocation",
 	"Layout",
+	"Alignment",
 	"UntrackedOrigin",
 	"UnsafeAnyOrigin",
 	"DevicePointer",
 	"DeviceContextList",
 	"ReflectedFn",
+	"InlineLevel",
+	"CompilationTarget",
+	"MaybeUninit",
+	"CStringSpan",
+	"RawFileDescriptor",
+	"Endian",
 }
 
 --- @class Mojo-lang.Snippet
@@ -180,7 +189,7 @@ M.snippets = {
 	{ trigger = "struct", body = "struct ${1:Name}:\n\t$0", description = "struct definition" },
 	{ trigger = "trait", body = "trait ${1:Name}:\n\t$0", description = "trait definition" },
 	{ trigger = "vdef", body = "var ${1:name}: ${2:Type} = ${3:value}", description = "var definition" },
-	{ trigger = "alias", body = "alias ${1:Name} = ${2:Type}", description = "alias declaration" },
+	{ trigger = "comptime", body = "comptime ${1:Name} = ${2:Type}", description = "comptime alias declaration" },
 	{ trigger = "dinit", body = "def __deinit__(deinit self):\n\t$0", description = "destructor definition" },
 	{ trigger = "ifl", body = "if ${1:cond}:\n\t$0", description = "if block" },
 	{ trigger = "elfl", body = "elif ${1:cond}:\n\t$0", description = "elif block" },
@@ -188,6 +197,21 @@ M.snippets = {
 	{ trigger = "forl", body = "for ${1:x} in ${2:range}:\n\t$0", description = "for loop" },
 	{ trigger = "wl", body = "while ${1:cond}:\n\t$0", description = "while loop" },
 	{ trigger = "tc", body = "try:\n\t$0\nexcept ${1:Error}:\n\t${2:pass}", description = "try/except block" },
+	{
+		trigger = "match",
+		body = "match ${1:value}:\n\tcase ${2:_}:\n\t\t$0",
+		description = "match statement",
+	},
+	{
+		trigger = "ifcase",
+		body = "if case ${1:pattern} = ${2:value}:\n\t$0",
+		description = "if case pattern match",
+	},
+	{
+		trigger = "whilecase",
+		body = "while case ${1:pattern} = ${2:value}:\n\t$0",
+		description = "while case pattern match",
+	},
 }
 
 local KWORD = 14

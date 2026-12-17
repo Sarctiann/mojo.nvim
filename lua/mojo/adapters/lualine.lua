@@ -39,7 +39,7 @@ local function _display(opts)
 
 	local parts = {}
 
-	table.insert(parts, "%#MojoIcon#" .. (opts.icon or "🔥") .. "%*")
+	table.insert(parts, "%#MojoIcon#" .. (opts.icon or "󰈸") .. "%*")
 
 	local env_parts = {}
 	if opts.show_env_name then

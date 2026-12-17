@@ -26,7 +26,8 @@ and conceptual freshness. Can be invoked manually or chained from
 | `AGENTS.md` | Sovereignty rules current, skills table matches `.agents/skills/` |
 | `CONTRIBUTING.md` | Project structure matches FS, adapters/skills tables match reality |
 | `LICENSE` | Copyright year, attributions |
-| `docs/TODO.md` | Completed tasks marked, priorities valid, audit tables current |
+| `docs/TODO.md` | Pending actionable tasks only; completed tasks removed; `All up to date` state when empty |
+| `docs/TODO-source-focus.md` | Static source/audit reference; dated audit tables current; no task entries |
 | `docs/superpowers/specs/*.md` | Implemented specs vs reality, contradictions |
 | `docs/superpowers/plans/*.md` | Completed plans vs still-active |
 | `docs/posts/*.md` | Outdated version references |
@@ -40,7 +41,7 @@ and conceptual freshness. Can be invoked manually or chained from
 If chained from `mojo-task-workflow` or `mojo-todo-update`, the invoking skill
 passes a `TARGET_FILES` hint. If invoked manually, ask the user:
 
-- **Quick check** — `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `docs/TODO.md`
+- **Quick check** — `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `docs/TODO.md`, `docs/TODO-source-focus.md`
 - **Full audit** — all files in scope above
 - **Targeted** — specific files the user names
 
@@ -60,7 +61,7 @@ confirm correctness.
 - [ ] keymaps documented match actual keymaps
 - [ ] installation instructions still work (check lazy.nvim, packer, etc. snippets)
 - [ ] **Configuration defaults block** — Read `config.lua` `M.defaults` line by line and compare against the `<details>` configuration block in README. Every key and sub-key in `M.defaults` must appear in the README with the same default value (including nested tables like `debug.keymaps` and `debug.search_for`). Extra entries in the README that are NOT in `M.defaults` must correspond to a `@field` type annotation in `config.lua` (e.g., `adapter` fields are defined in `@class` annotations but not in `M.defaults`). Pay special attention to deeply nested defaults — compare all levels, not just top-level keys.
-- [ ] **README emoji convention:** The README is viewed on GitHub and the web. Use standard emojis (🔥, ⚡, ✅, ❌) visible on all platforms. NEVER use Nerd Font unicode icons (󰈸, 󱵮) in README — those require special patched fonts and render as tofu on GitHub. Nerd Font icons are only acceptable in code comments or config defaults inside `config.lua`.
+- [ ] **Icon convention:** Use Nerd Font icons (󰈸, 󰉁, 󰄬, 󰅖) instead of emojis in README and docs; emojis render poorly in translucent Neovim windows.
 - [ ] setup example still accurate against current `config.lua` defaults
 - [ ] `docs/readme-assets/` directory exists with at least one `.gif` file; if empty or missing, suggest creating a demo (see `scripts/make-demo-gif.sh`). Check `docs/readme-assets/*.txt` files to know which features are already covered — each `.txt` is a copy of the `specs.txt` used to generate the corresponding GIF, listing every feature segment included.
 - [ ] links anchor to existing sections (`#` references are valid)
@@ -88,7 +89,7 @@ splitting into `docs/features.md` or adding screenshots/GIFs.
 - [ ] adapters table matches `lua/mojo/adapters/*.lua`
 - [ ] skills table matches `.agents/skills/` — compare contents and descriptions
 - [ ] testing instructions accurate (command, test file, test pattern)
-- [ ] documentation table (README/AGENTS/CONTRIBUTING/specs/plans/TODO) accurate
+- [ ] documentation table (README/AGENTS/CONTRIBUTING/specs/plans/TODO/TODO-source-focus) accurate
 - [ ] sovereignty rules summary matches AGENTS.md
 
 ---
@@ -103,12 +104,26 @@ splitting into `docs/features.md` or adding screenshots/GIFs.
 
 #### docs/TODO.md checklist
 
-- [ ] every `[done]` task actually completed (check recent commits or module code)
-- [ ] audit table statuses (`✅`, `🟡`, `❌`, `⏳`) reflect current implementation
-- [ ] VS Code version number in header is still the latest (check `https://github.com/modular/vscode-mojo/blob/main/CHANGELOG.md`)
-- [ ] priorities are still appropriate for current plugin state
+- [ ] contains only actionable pending tasks (no audit tables, status findings, specs, notes, or completed tasks)
+- [ ] every task has `Created` and `Updated` dates, a sovereignty rule, `Why`, and `Scope`
+- [ ] no task is marked `[done]` or retained after completion — completed tasks are deleted
+- [ ] priorities match the P0/P1/P2 definitions and empty priority sections are omitted
+- [ ] tasks are numbered sequentially with no gaps (across priority sections)
+- [ ] if tasks exist: no `## All up to date` placeholder remains
+- [ ] if no tasks remain: the document contains only `## All up to date` with a single `- [x] YYYY-MM-DD: <mojo-version>` line
 - [ ] no duplicate or orphaned entries
-- [ ] numbering is sequential with no gaps
+
+---
+
+#### docs/TODO-source-focus.md checklist
+
+- [ ] static reference only — no task entries, `[done]` tasks, or action checkboxes
+- [ ] audit tables exist here (not in `docs/TODO.md`) and statuses (`󰄬`, `󱎕`, `󰅖`, `󰔟`) reflect current implementation
+- [ ] each audit table group heading includes an `(audited: YYYY-MM-DD)` date
+- [ ] VS Code audit version in the header is the latest (check `https://github.com/modular/vscode-mojo/blob/main/CHANGELOG.md`)
+- [ ] Mojo changelog audit covers the latest releases and grammar sync is noted
+- [ ] findings that need work are reflected as tasks in `docs/TODO.md` or explicitly scoped in specs/docs
+- [ ] no mutable TODO task-number references from this file (describe by date or spec instead)
 
 ---
 
@@ -117,7 +132,7 @@ splitting into `docs/features.md` or adding screenshots/GIFs.
 For each spec file:
 
 - [ ] read the spec's decisions and compare with actual module code
-- [ ] if feature is fully implemented: add a `**Status:** ✅ Implemented` line at the top
+- [ ] if feature is fully implemented: add a `**Status:** 󰄬 Implemented` line at the top
 - [ ] if decisions diverged from implementation: add a `**Divergence:**` note explaining what changed and why
 - [ ] if two specs contradict each other on the same principle: flag for user resolution
 - [ ] if spec is superseded: add `**Superseded by:** <newer-spec-path>` at the top
@@ -126,7 +141,7 @@ For each spec file:
 
 #### Plans checklist (`docs/superpowers/plans/*.md`)
 
-- [ ] check if all tasks in the plan are done (compare with git log and TODO.md)
+- [ ] check if all tasks in the plan are done (compare with git log and docs/TODO.md)
 - [ ] fully completed plans: move to a `docs/superpowers/plans/archived/` subdirectory
 - [ ] partially completed plans: flag remaining tasks to user
 
@@ -158,7 +173,9 @@ For each spec file:
 
 After per-file fixes, verify relationships between documents:
 
-- [ ] **README features → TODO audit tables:** every feature listed in README should have a row in a TODO audit table, and every TODO audit entry with `✅` status should appear in README
+- [ ] **README features → TODO-source-focus audit tables:** every feature listed in README should have a row in a `docs/TODO-source-focus.md` audit table, and every audit entry with `󰄬` status should appear in README
+- [ ] **TODO tasks ↔ source-focus audits:** every actionable gap in `docs/TODO-source-focus.md` has a task in `docs/TODO.md` or a documented rationale/spec decision
+- [ ] **TODO ↔ source-focus boundary:** `docs/TODO.md` holds only pending tasks; `docs/TODO-source-focus.md` holds reference/audit material
 - [ ] **Sovereignty rules:** AGENTS.md rules 1-7 match CONTRIBUTING.md summary — same wording, same order
 - [ ] **Module structure:** CONTRIBUTING.md `project structure` tree matches actual files — re-run tree check if any modules were added/removed in step 2
 - [ ] **Adapters:** CONTRIBUTING.md adapters list matches `lua/mojo/adapters/` directory — update if needed
@@ -204,10 +221,10 @@ If suggestions were made but no files changed, report without committing.
 
 When `mojo-task-workflow` chains to this skill, it should pass:
 ```
-TARGET_FILES=README.md,AGENTS.md,docs/TODO.md
+TARGET_FILES=README.md,AGENTS.md,docs/TODO.md,docs/TODO-source-focus.md
 ```
 
 On `mojo-todo-update` chain:
 ```
-TARGET_FILES=docs/TODO.md
+TARGET_FILES=docs/TODO.md,docs/TODO-source-focus.md
 ```

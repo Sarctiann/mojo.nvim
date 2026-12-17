@@ -380,11 +380,11 @@ git add -A && git commit -m "feat: wire dap adapter in init.lua"
 
 - [ ] **Step 1: Add dap section after completion section**
 
-Add after the "✨ Completion" details block (~line 225):
+Add after the "󰫢 Completion" details block (~line 225):
 
 ````markdown
 <details>
-<summary>🐛 Debugging (nvim-dap)</summary>
+<summary>󰃤 Debugging (nvim-dap)</summary>
 
 Opt-in. Debug `.mojo` files via nvim-dap and the official `mojo-lldb-dap` DAP server (shipped in the Mojo SDK).
 

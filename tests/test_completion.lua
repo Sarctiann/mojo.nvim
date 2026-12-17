@@ -43,11 +43,12 @@ local function check_absent(list, label, names)
 	end
 end
 
--- Types: wrongly dropped (still in v1.0.0 prelude)
-check_present(completion.types, "types", { "StringSlice", "InlineArray", "UnsafePointer" })
+-- Types still in v1.2.0 prelude (legacy aliases retained upstream)
+check_present(completion.types, "types", { "StringSlice", "UnsafePointer" })
 
--- Types: do not exist in v1.0.0 stdlib -> must be removed; File -> FileHandle
+-- Types: removed from stdlib -> must be removed; File -> FileHandle
 check_absent(completion.types, "types", {
+	"InlineArray",
 	"Result",
 	"Regex",
 	"File",
@@ -59,19 +60,52 @@ check_absent(completion.types, "types", {
 	"CompletionFlag",
 	"Deinitable",
 })
-check_present(completion.types, "types", { "FileHandle" })
+check_present(completion.types, "types", {
+	"FileHandle",
+	"InlineLevel",
+	"CompilationTarget",
+	"MaybeUninit",
+	"CStringSpan",
+	"RawFileDescriptor",
+	"Endian",
+	"Alignment",
+})
 
--- Keywords: real 1.0.0 keywords missing
-check_present(completion.keywords, "keywords", { "where", "abi" })
+-- Keywords: real v1.2.0 keywords missing
+check_present(completion.keywords, "keywords", {
+	"where",
+	"abi",
+	"type_of",
+	"origin_of",
+	"conforms_to",
+	"__async",
+	"__await",
+})
+check_present(completion.keywords, "keywords", { "match", "case", "comptime" })
 
--- Keywords: stale (zero occurrences in 1.0.4 grammar / v1.0.0 stdlib)
-check_absent(completion.keywords, "keywords", { "borrowed", "inout", "exec" })
+-- Keywords: stale (removed in v1.1.0 / superseded in v1.2.0)
+check_absent(completion.keywords, "keywords", {
+	"alias",
+	"async",
+	"await",
+	"read",
+	"borrowed",
+	"inout",
+	"exec",
+	"fn",
+	"register_passable",
+})
 
--- Builtins: need explicit imports (not in prelude) -> removed
-check_absent(completion.builtins, "builtins", { "abort", "external_call", "constrained" })
+-- Builtins: need explicit imports (not in prelude) -> removed; trait_downcast removed in 1.1
+check_absent(completion.builtins, "builtins", {
+	"abort",
+	"external_call",
+	"constrained",
+	"trait_downcast",
+})
 
 -- Builtins: in prelude but missing -> added
-check_present(completion.builtins, "builtins", { "alloc", "index", "trait_downcast" })
+check_present(completion.builtins, "builtins", { "alloc", "index", "deinit", "hash_bytes" })
 
 -- Snippets: ldef emits `let` which is not in the grammar -> removed
 local ldef = nil
@@ -87,14 +121,39 @@ else
 	fail("snippets should not contain ldef (emits invalid `let`)")
 end
 
--- Snippets: dinit must use the `deinit` convention
-local dinit = nil
-for _, s in ipairs(completion.snippets) do
-	if s.trigger == "dinit" then
-		dinit = s
-		break
+-- Snippets: match / pattern-matching snippets present
+local function find_snippet(trigger)
+	for _, s in ipairs(completion.snippets) do
+		if s.trigger == trigger then
+			return s
+		end
+	end
+	return nil
+end
+
+if find_snippet("alias") == nil then
+	pass("snippets does not contain alias (keyword removed in Mojo 1.1)")
+else
+	fail("snippets should not contain alias (keyword removed in Mojo 1.1)")
+end
+
+local comptime = find_snippet("comptime")
+if comptime and comptime.body:find("comptime ", 1, true) then
+	pass("comptime snippet emits comptime alias declaration")
+else
+	fail("comptime snippet should emit 'comptime <Name> = <Type>'")
+end
+
+for _, trigger in ipairs({ "match", "ifcase", "whilecase" }) do
+	if find_snippet(trigger) then
+		pass("snippets contains " .. trigger)
+	else
+		fail("snippets missing " .. trigger)
 	end
 end
+
+-- Snippets: dinit must use the `deinit` convention
+local dinit = find_snippet("dinit")
 if dinit and dinit.body == "def __deinit__(deinit self):\n\t$0" then
 	pass("dinit snippet uses def __deinit__(deinit self):")
 else

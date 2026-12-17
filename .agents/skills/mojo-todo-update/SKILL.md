@@ -1,6 +1,6 @@
 ---
 name: mojo-todo-update
-description: Use when updating docs/TODO.md after investigating Mojo language changes, VS Code releases, Neovim plugin API changes, completing a task, or auditing new tooling.
+description: Use when maintaining docs/TODO.md or docs/TODO-source-focus.md after investigating Mojo language changes, VS Code releases, Neovim plugin API changes, completing a task, or auditing new tooling.
 license: MIT
 compatibility: opencode
 metadata:
@@ -10,10 +10,20 @@ metadata:
 
 # TODO Update
 
-This skill defines the **rules and triggers** for maintaining `docs/TODO.md`.
-The TODO is the **output** of this skill — a dynamic list of tasks that drives
-plugin development. Every external change must be investigated and traced to a
-TODO entry. Nothing is adopted silently.
+This skill defines the **rules and triggers** for maintaining the project's two
+tracking documents:
+
+| Document                    | Purpose                        | Content                                                                       |
+| --------------------------- | ------------------------------ | ----------------------------------------------------------------------------- |
+| `docs/TODO.md`              | Actionable pending work only   | Priority sections and pending task entries.                                   |
+| `docs/TODO-source-focus.md` | Static source/audit reference  | Investigation findings, audit tables, status keys, and things to revisit as Mojo and its ecosystem evolve. |
+
+`docs/TODO.md` is the dynamic task list. `docs/TODO-source-focus.md` is static
+relative to task churn: update it when an upstream/source audit happens, never
+when a task simply moves through the workflow. Reference and audit information
+never belongs in `docs/TODO.md`; actionable tasks never belong in
+`docs/TODO-source-focus.md`. Durable design decisions and rationale belong in
+`docs/superpowers/specs/` or the relevant user/contributor documentation.
 
 ## North Star
 
@@ -25,8 +35,8 @@ Achieve full Mojo editor sovereignty in Neovim:
 
 ## Investigation triggers
 
-Each trigger below describes what to investigate and how to translate findings
-into TODO entries.
+Each trigger below describes what to investigate, where to record findings, and
+when to create a task.
 
 ### 1. New Mojo language release
 
@@ -37,6 +47,9 @@ Check: https://docs.modular.com/mojo/changelog
 - Does the completion source need new keywords/builtins?
 - Does the filetype or indentation config need changes?
 - Does the LSP now support new features we could expose?
+- Output: update the relevant audit sections/tables in
+  `docs/TODO-source-focus.md`; create tasks in `docs/TODO.md` for actionable
+  gaps worth implementing; update specs/docs when behavior or decisions change
 
 ### 2. New VS Code extension release
 
@@ -44,17 +57,18 @@ Check: `https://github.com/modular/vscode-mojo/blob/main/CHANGELOG.md`
 
 - Read the full CHANGELOG, not just the latest version
 - Categorize each change: SDK detection, LSP, debugger, formatter, run commands, status bar, settings
-- For each new VS Code feature, determine if mojo.nvim already supports it (✅), partially (🟡), or missing (❌)
-- If blocked by missing upstream binary, mark as ⏳
-- Output: update the audit tables in TODO.md
-- Create task entries for each ❌ or 🟡 worth implementing
+- For each new VS Code feature, determine if mojo.nvim already supports it (󰄬), partially (󱎕), or missing (󰅖)
+- If blocked by missing upstream binary, mark as 󰔟
+- Output: update the audit tables in `docs/TODO-source-focus.md`; create tasks in
+  `docs/TODO.md` for each 󰅖 or 󱎕 worth implementing
 
 ### 3. New Mojo tool (LSP, debugger, formatter, CLI)
 
 - Check pixi/venv `bin/` for new binaries (e.g. `mojo-lldb-dap`, `mojo-lsp-server`)
 - Check `lib/` for supporting files (e.g. `lldb-visualizers/`)
 - For each new tool: does mojo.nvim discover it? Does it need an adapter?
-- Output: add task entries for missing discovery or integration
+- Output: record the finding/status in `docs/TODO-source-focus.md`; add task
+  entries in `docs/TODO.md` for missing discovery or integration
 
 ### 4. Neovim plugin API change
 
@@ -64,13 +78,20 @@ Triggers: nvim-dap, nvim-lspconfig, nvim-treesitter, conform.nvim, blink.cmp, nv
 - Does the API change break any mojo.nvim adapter?
 - Does a new API allow a simpler adapter implementation?
 - Does a new plugin ecosystem option exist?
-- Output: update adapters or add task entries
+- Output: update `docs/TODO-source-focus.md` with findings/status; update
+  adapters or add tasks in `docs/TODO.md` for required changes; update specs if
+  the adapter design changes
 
 ### 5. Task completed
 
-- Mark the task as `[done]` in TODO.md
-- Re-number all remaining items
-- Update the P2 tools table if the completed task involved a Neovim tool
+- Delete the completed task entry from `docs/TODO.md` — never mark it `[done]`
+  or leave it in TODO.md
+- Re-number all remaining tasks sequentially
+- Remove empty priority sections
+- Update `docs/TODO-source-focus.md` if the task changed an audit status or
+  resolved tracked source-focus work
+- If no pending tasks remain, replace the TODO body with the `All up to date`
+  state below
 - Load `update-docs` to audit docs consistency after the TODO change
 
 ### 6. New feature gap discovered
@@ -78,6 +99,8 @@ Triggers: nvim-dap, nvim-lspconfig, nvim-treesitter, conform.nvim, blink.cmp, nv
 - If the gap blocks a sovereignty rule → P0
 - If it matches VS Code parity → P1
 - Otherwise → P2
+- Output: add a task entry to `docs/TODO.md`; record background/reference
+  findings in `docs/TODO-source-focus.md`, a spec, or docs as appropriate
 
 ## Priority definitions
 
@@ -87,30 +110,20 @@ Triggers: nvim-dap, nvim-lspconfig, nvim-treesitter, conform.nvim, blink.cmp, nv
 | **P1**   | VS Code feature parity, high user impact                             | Rule 1 (centralization) |
 | **P2**   | Quality, polish, docs, minor features                                | Rules 4, 7              |
 
-## TODO output format
+## Output formats
 
-The TODO.md document has two kinds of content:
+### `docs/TODO.md` — pending tasks only
 
-### Audit tables
-
-After each VS Code release audit:
-
-```
-### <Feature Area> (audited: YYYY-MM-DD)
-
-| VS Code Feature | Status | Notes |
-| --------------- | ------ | ----- |
-| Feature name    | ✅/🟡/❌/⏳ | Module reference |
-```
-
-Status: ✅ implemented | 🟡 partial | ❌ missing | ⏳ blocked by upstream
-
-Each audit table group MUST include the investigation date in the heading.
-
-### Task entries
+`docs/TODO.md` contains a title, optional priority sections with tasks, and
+nothing else. Omit priority sections that have no tasks.
 
 ```
-### N. Task name
+# mojo.nvim — TODO
+
+## P1
+
+### 1. Task name
+
 **Created:** YYYY-MM-DD | **Updated:** YYYY-MM-DD
 **Sovereignty:** Rule X (name) — how it relates.
 **Why:** Context and motivation.
@@ -121,17 +134,66 @@ Each audit table group MUST include the investigation date in the heading.
 ```
 
 Every task MUST have a `Created` date (when first added) and an `Updated` date
-(when last modified). When creating a new task, both dates are the same. When
-updating an existing task, only bump the `Updated` date.
+(when last modified), a sovereignty rule, and a scope. When creating a new task,
+both dates are the same. When updating an existing task, only bump the `Updated`
+date. Keep tasks numbered sequentially across the document regardless of which
+priority section they are in.
+
+When no pending tasks remain, `docs/TODO.md` MUST be exactly this state (title
+plus one section and one checklist line):
+
+```
+# mojo.nvim — TODO
+
+## All up to date
+
+- [x] YYYY-MM-DD: <mojo-version>
+```
+
+Use the ISO date of the audit/task completion and the latest stable Mojo version
+accounted for (for example `- [x] 2026-12-17: 1.2.0`). Do not leave priority
+headings, completed tasks, audit tables, or notes in this state.
+
+### `docs/TODO-source-focus.md` — static source/audit reference
+
+This document holds audits, feature/status tables, source investigation notes,
+and dated checkpoints. It is not a task list and must not contain task entries
+or action checkboxes.
+
+Audit tables live here (not in `docs/TODO.md`). After each VS Code release or
+source audit:
+
+```
+## <Audit Name> (audited: YYYY-MM-DD)
+
+### <Feature Area> (audited: YYYY-MM-DD)
+
+| Feature or Change | Status | Notes |
+| ----------------- | ------ | ----- |
+| Feature name      | 󰄬/󱎕/󰅖/󰔟 | Module reference |
+```
+
+Status: 󰄬 handled/implemented | 󱎕 partial | 󰅖 missing/gap | 󰔟 blocked by
+upstream. Every audit table group MUST include the investigation date in its
+heading. When a tool audit table is present, use columns:
+Tool, Needs adapter?, Needs README?, Notes.
+
+Standalone audit sections may use table columns suited to the audit (for example
+`File | Priority | Finding`) as long as the section heading includes
+`(audited: YYYY-MM-DD)`.
 
 ## Maintenance rules
 
-- Re-number all items after adding/removing any entry
-- Update audit tables before adding task entries
-- Never delete a completed task — mark `[done]` inline
-- P2 tools table uses columns: Tool, Needs adapter?, Needs README?, Notes
-- Each task references the sovereignty rule it serves
-- Every task group (audit table or task group) MUST have a timestamp
-- Every individual task MUST have `Created` and `Updated` date fields
+- `docs/TODO.md` contains only actionable pending tasks
+- Completed tasks are deleted from `docs/TODO.md`; never keep `[done]` entries there
+- Re-number all remaining tasks after adding/removing any entry
+- Omit empty priority sections and never leave `All up to date` alongside tasks
+- Every task has `Created` and `Updated` dates, a sovereignty rule, and scope
+- Update `docs/TODO-source-focus.md` audit tables/notes before adding tasks
+- Every audit table group in `docs/TODO-source-focus.md` has an investigation date in its heading
+- Reference/audit information belongs in `docs/TODO-source-focus.md`, specs, or docs — never in `docs/TODO.md`
+- Do not cross-reference mutable TODO task numbers from `docs/TODO-source-focus.md`; describe completed work by date or spec instead
+- Keep `docs/TODO-source-focus.md` free of pending task entries/checkboxes
 - When investigation is triggered (Mojo release, VS Code release, new tool, API change),
-  record the investigation date in the corresponding section heading
+  record the investigation date in the corresponding `docs/TODO-source-focus.md` heading
+- If no pending tasks remain after completing work, apply the exact `All up to date` state

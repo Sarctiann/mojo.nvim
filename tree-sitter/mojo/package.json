@@ -1,6 +1,6 @@
 {
   "name": "tree-sitter-mojo",
-  "version": "1.0.4",
+  "version": "2.1.0",
   "description": "Mojo grammar for tree-sitter (self-hosted in mojo.nvim, vendored from dmitry-salin/tree-sitter-mojo)",
   "license": "MIT",
   "scripts": {

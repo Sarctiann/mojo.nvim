@@ -4,8 +4,8 @@ Copyright (c) 2026 Sarctiann
 
 The bundled tree-sitter grammar in tree-sitter/mojo/ is vendored from
 dmitry-salin/tree-sitter-mojo (https://github.com/dmitry-salin/tree-sitter-mojo),
-which is MIT-licensed. Last synced at upstream v1.0.4 (commit 68bb75b,
-2026-08-18):
+which is MIT-licensed. Last synced at upstream v2.1.0 (commit 482c211,
+2026-12-15):
 
   - tree-sitter-python grammar base
     Copyright (c) 2016 Max Brunsfeld <maxbrunsfeld@gmail.com>

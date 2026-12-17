@@ -199,7 +199,7 @@ function M.diag_text()
 		table.insert(parts, "󰅙" .. errors)
 	end
 	if warnings > 0 then
-		table.insert(parts, "⚠" .. warnings)
+		table.insert(parts, "󰀦" .. warnings)
 	end
 	return table.concat(parts, " ")
 end
@@ -221,7 +221,7 @@ function M.display()
 	end
 
 	local opts = config.options.statusline or {}
-	local parts = { opts.icon or "🔥" }
+	local parts = { opts.icon or "󰈸" }
 
 	local env_text = {}
 	if opts.show_env_name ~= false then

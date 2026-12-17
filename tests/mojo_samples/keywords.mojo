@@ -40,9 +40,9 @@ finally:
 with open("f"):
     pass
 
-# Async
-async def h():
-    await task
+# Async (Mojo 1.2 spelling)
+__async def h():
+    __await task
 
 # Imports
 import os
@@ -52,7 +52,7 @@ from .utils import helper
 
 # Declarations
 var x: Int = 1
-type T = Int
+comptime T = Int
 struct S:
     pass
 trait T:
@@ -68,9 +68,6 @@ var g = lambda (x: Int) {} -> Int: x + 1
 
 # Del
 del x
-
-# Exec (legacy Python compat)
-exec("code")
 
 # Pass
 pass

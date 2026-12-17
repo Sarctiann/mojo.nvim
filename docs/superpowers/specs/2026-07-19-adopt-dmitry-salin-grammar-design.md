@@ -1,8 +1,9 @@
 # Design: Adopt dmitry-salin/tree-sitter-mojo as the vendored grammar
 
 **Date:** 2026-07-19
-**Status:** ✅ Implemented (2026-07-19, PR #11). Vendored grammar later synced to
-upstream v1.0.4 (`68bb75b`, 2026-08-18) via `docs/TODO.md` task #11.
+**Status:** 󰄬 Implemented (2026-07-19, PR #11). Vendored grammar later synced to
+upstream v2.1.0 (`482c211`, 2026-12-15); see `docs/TODO-source-focus.md` for the
+current grammar audit.
 **Supersedes grammar source in:** `2026-06-06-self-host-treesitter-parser-design.md`,
 `2026-06-06-mojo-grammar-1.0-update-design.md`
 

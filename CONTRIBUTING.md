@@ -101,7 +101,8 @@ mojo.nvim/
 │       └── lazyvim.lua      # LazyVim adapter
 ├── tests/                   # Test files (see Testing section below)
 ├── docs/
-│   ├── TODO.md              # Feature tracking against VS Code
+│   ├── TODO.md              # Pending tasks only
+│   ├── TODO-source-focus.md # Static source/audit reference
 │   ├── superpowers/
 │   │   ├── specs/           # Design documents
 │   │   └── plans/           # Implementation plans
@@ -166,7 +167,8 @@ redefining.
 | `CONTRIBUTING.md`         | Contributors             | This file — governance, structure, workflow.      |
 | `docs/superpowers/specs/` | Contributors             | Design documents for new subsystems.              |
 | `docs/superpowers/plans/` | Contributors             | Implementation plans.                             |
-| `docs/TODO.md`            | All                      | Feature tracking against VS Code extension.       |
+| `docs/TODO.md`            | All                      | Pending actionable tasks only.                   |
+| `docs/TODO-source-focus.md` | All                    | Static source/audit reference (Mojo, VS Code, tools, APIs). |
 
 Keep all docs consistent by running `update-docs` after features land, after
 TODO updates, or periodically as a maintenance pass.
@@ -186,7 +188,7 @@ nvim --headless --cmd "set rtp^=$PWD" -c "luafile tests/<test_file>.lua" -c "qa!
 The `--cmd "set rtp^=$PWD"` prepends the checkout to the runtimepath so tests exercise
 the local mojo.nvim, not whatever is installed in the runner's config.
 
-**Existing tests:** `tests/test_queries.lua` (treesitter), `tests/test_detect.lua` (env),
+**Existing tests:** `tests/test_queries.lua` (treesitter), `tests/test_completion.lua` (completion), `tests/test_detect.lua` (env),
 `tests/test_lualine.lua` (statusline), `tests/test_commands.lua` (commands),
 `tests/test_sdk_path.lua` (SDK path), `tests/test_status.lua` (status),
 `tests/test_version.lua` (version), `tests/test_dap.lua` (debug adapters + native fallback).
@@ -211,7 +213,7 @@ The plugin uses skills (in `.agents/skills/`) to automate workflows:
 | Skill                 | When to use                                                    |
 | --------------------- | -------------------------------------------------------------- |
 | `mojo-task-workflow`  | Executing a task from `docs/TODO.md`                           |
-| `mojo-todo-update`    | Updating `docs/TODO.md` after audit or task completion         |
+| `mojo-todo-update`    | Updating `docs/TODO.md` / `docs/TODO-source-focus.md` after audit or task completion |
 | `mojo-community-post` | Drafting community update posts                                |
 | `update-docs`         | Auditing docs for accuracy and consistency after features land |
 

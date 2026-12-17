@@ -10,6 +10,7 @@ enum TokenType {
     NEWLINE,
     INDENT,
     DEDENT,
+    MLIR_OP_PUNCTUATION,
     MLIR_ATTR_PREFIX,
     MLIR_ATTR_PUNCTUATION,
     MLIR_OPERATOR,
@@ -115,13 +116,29 @@ bool tree_sitter_mojo_external_scanner_scan(void *payload, TSLexer *lexer,
                            valid_symbols[CLOSE_PAREN] ||
                            valid_symbols[CLOSE_BRACKET];
     bool mlir_context =
-        valid_symbols[MLIR_ATTR_PREFIX] ||
+        valid_symbols[MLIR_OP_PUNCTUATION] || valid_symbols[MLIR_ATTR_PREFIX] ||
         valid_symbols[MLIR_ATTR_PUNCTUATION] || valid_symbols[MLIR_OPERATOR] ||
         valid_symbols[MLIR_TYPE_PREFIX] || valid_symbols[MLIR_TYPE_PUNCTUATION];
 
     if (mlir_context && !error_recovery_mode) {
         if (lexer->lookahead == '`') {
             return false;
+        }
+
+        if (valid_symbols[MLIR_OP_PUNCTUATION]) {
+            switch (lexer->lookahead) {
+            case '%':
+            case '{':
+            case '}':
+            case ',':
+            case ':':
+            case '(':
+            case ')':
+                advance(lexer);
+                lexer->mark_end(lexer);
+                lexer->result_symbol = MLIR_OP_PUNCTUATION;
+                return true;
+            }
         }
 
         if (valid_symbols[MLIR_ATTR_PREFIX] && lexer->lookahead == '#') {
@@ -495,7 +512,7 @@ unsigned tree_sitter_mojo_external_scanner_serialize(void *payload,
 
     uint32_t iter = 1;
     for (; iter < scanner->indents.size &&
-           size < TREE_SITTER_SERIALIZATION_BUFFER_SIZE;
+           size + 2 <= TREE_SITTER_SERIALIZATION_BUFFER_SIZE;
          ++iter) {
         uint16_t indent_value = *array_get(&scanner->indents, iter);
         buffer[size++] = (char)(indent_value & 0xFF);

@@ -24,8 +24,12 @@ def func_typed_raises() raises Error:      # "raises" @keyword.exception, Error 
 def func_thin() thin:                      # "thin" @keyword
     pass
 
-@parameter
+@always_inline
 def func_abi() abi("C"):                   # "abi" @keyword
+    pass
+
+@inline(.always)
+def func_inline():                         # "inline" @always_inline
     pass
 
 # --- 2. Declarations: struct / trait / type alias / var ---
@@ -42,7 +46,7 @@ trait Greetable:
     def greet(self) -> String:
         ...
 
-type MyAlias = Int                         # "type" @keyword.type
+comptime MyAlias = Int                     # "comptime" @keyword
 var my_var: Int = 42                       # "var" @keyword
 
 # --- 3. Argument conventions (@keyword.modifier) ---
@@ -84,8 +88,8 @@ def documented():
 
 # --- 9. Intersection & callable types ---
 
-type MyBound = Copyable & Movable          # "&" @operator
-type CallableType = def(Int) -> Int        # callable type literal
+comptime MyBound = Copyable & Movable      # "&" @operator
+comptime CallableType = def(Int) -> Int    # callable type literal
 
 # --- 10. comptime control flow ---
 
@@ -120,3 +124,19 @@ struct Buffer:
 var s = MyStruct(1, 2)                      # constructor call
 var gx = s.get_x()                          # member call
 print(s.x)                                  # member access
+
+# --- 15. Mojo 1.1/1.2 syntax ---
+
+var inferred = SIMD[.float64, 4]()          # contextual member reference
+
+def bounded[n: Int]() where n > 0 else "n must be positive":
+    pass
+
+struct Pinned(not Movable, Copyable):
+    var value: Int
+
+def handle_case(value: Optional[Int]):
+    if case .Some(item) = value:
+        print(item)
+    while case .Some(item) = value:
+        break

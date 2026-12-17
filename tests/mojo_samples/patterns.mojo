@@ -66,3 +66,19 @@ match val:
 match ctx:
     case {"name": n, "version": v}:
         print(f"{n} v{v}")
+
+# comptime match (Mojo 1.2)
+comptime match (tile_m, tile_n):
+    case (16, 16):
+        pass
+    case (m, n) if m * n <= 256:
+        pass
+    case _:
+        pass
+
+# if case / while case (Mojo 1.2)
+if case .Some(item) = maybe_value:
+    print(item)
+while case .Some(item) = next_item():
+    print(item)
+    break

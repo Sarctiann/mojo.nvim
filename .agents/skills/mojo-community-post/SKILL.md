@@ -21,7 +21,7 @@ Write short update posts about mojo.nvim for community channels.
 ## Format
 
 ```
-🔥 **[mojo.nvim](<repo link>) update**
+󰈸 **[mojo.nvim](<repo link>) update**
 
 <1-2 sentences about what triggered this update>
 

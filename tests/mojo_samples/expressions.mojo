@@ -86,3 +86,6 @@ var inv = ~x
 # Type conversion
 var ptr = DTypePointer[DType.ui8]
 var as_int = int(3.14)
+
+# Contextual member reference (Mojo 1.1)
+var v = SIMD[.float64, 4]()

@@ -71,6 +71,9 @@ to reflect the new recommended path (load `update-docs` to audit).
 ### Documentation
 - `README.md` is for users: installation, setup, features. No internal rules.
 - `AGENTS.md` is for contributors and AI agents: sovereignty rules, conventions.
+- `docs/TODO.md` — pending actionable tasks only (task list).
+- `docs/TODO-source-focus.md` — static reference for source audits and things to
+  revisit as Mojo and its ecosystem evolve.
 - `docs/superpowers/specs/` — design documents and specs.
 - `docs/superpowers/plans/` — implementation plans.
 - Commit messages use conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`).
@@ -83,7 +86,7 @@ starting a task:
 | Skill | When to load |
 |-------|-------------|
 | `mojo-task-workflow` | When executing any task from `docs/TODO.md` |
-| `mojo-todo-update` | When updating `docs/TODO.md` after an audit or completed task |
+| `mojo-todo-update` | When updating `docs/TODO.md` or `docs/TODO-source-focus.md` after an audit or completed task |
 | `mojo-community-post` | When drafting a community update post |
 | `update-docs` | When auditing docs for accuracy and consistency after features land |
 

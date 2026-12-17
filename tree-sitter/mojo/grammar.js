@@ -7,15 +7,24 @@
  */
 
 /// <reference types="tree-sitter-cli/dsl" />
-// @ts-check
 
 // https://mojolang.org/nightly/docs/reference/keywords
 const MOJO_GLOBAL_KEYWORDS = [
   'Self',
+  '__async',
+  '__await',
+  '__extension',
+  '__generator_type',
+  '__mlir_region',
+  'case',
   'comptime',
+  'enum',
+  'guard',
+  'match',
   'ref',
   'struct',
   'trait',
+  'union',
   'var',
 ];
 
@@ -71,6 +80,7 @@ export default grammar({
     $._newline,
     $._indent,
     $._dedent,
+    $.mlir_op_punctuation,
     $.mlir_attr_prefix,
     $.mlir_attr_punctuation,
     $.mlir_operator,
@@ -99,8 +109,7 @@ export default grammar({
   ],
 
   conflicts: $ => [
-    [$.match_statement, $._primary],
-    [$.argument, $._collection_element],
+    [$.argument, $._flexible_expression],
     [$.pattern, $.primary_expression],
     [$.pattern, $._primary],
     [$.list_pattern, $.list],
@@ -108,36 +117,34 @@ export default grammar({
   ],
 
   precedences: $ => [
-    [$.with_item, $._collection_element],
-    [$.if_clause, $.ternary_conditional],
-    [$.function_type_parameter, $.primary_expression],
+    [$.exception, $.primary_expression],
+    [$.with_item, $._flexible_expression],
+    [$.aliased_exception, $.primary_expression],
     [$._parameterized_ref_conv, $._ref_conv],
-    [$.variadic_parameter, $.list_splat_pattern],
-    [$.parameter, $.list_splat_pattern],
+    [$.parameter_decl, $._primary],
+    [$.variadic_parameter_decl, $._primary],
+    [$._mlir_parameter, $.dotted_mlir_identifier],
+    [$.variadic_parameter, $.primary_expression],
     [$.parameter, $._primary],
-    [$._non_composite_parameter, $.list_splat_pattern],
     [$._non_composite_parameter, $._primary],
     [$._standalone_parameter, $.primary_expression],
-    [$.parenthesized_list_splat, $._collection_element],
-    [$.as_pattern, $.lambda],
+    [$.value_pattern, $.binary_operator],
+    [$.initializer_list_pattern, $.dictionary_pattern],
+    [$._dictionary_elements_pattern, $._pattern],
     [$.parenthesized_expression, $.with_item],
-    [$.parenthesized_expression, $._collection_element],
-    [$.dictionary, $.argument],
+    [$._dictionary_element, $.argument],
     [$.dictionary, $.initializer_list],
-    [$.lambda_signature, $.lambda_typed_signature],
-    [$._expression_within_for_in_clause, $.lambda],
-    [$._expression_within_for_in_clause, $.ternary_conditional],
+    [$._condition, $.ternary_conditional],
+    [$.conditional_case_clause, $.ternary_conditional],
     [$.ternary_conditional, $.lambda],
-    [$.walrus_operator, $.as_pattern],
-    [$.not_operator, $.as_pattern],
+    [$.walrus_operator, $.lambda],
     [$.boolean_operator, $.lambda],
-    [$.primary_expression, $.list_splat_pattern],
-    [$._primary, $.list_splat_pattern],
     [$.binary_operator, $.expression],
 
     // https://mojolang.org/nightly/docs/reference/operators/#from-highest-to-lowest-precedence
     [
       'call',
+      $.await,
       'exponentiation',
       'unary',
       'multiplicative',
@@ -145,7 +152,6 @@ export default grammar({
       'bitwise_shift',
       'bitwise_and',
       'bitwise_xor',
-      $.transfer_operator,
       'bitwise_or',
       'comparisons',
       $.not_operator,
@@ -154,6 +160,8 @@ export default grammar({
       $.ternary_conditional,
       $.walrus_operator,
     ],
+
+    ['any_identifier', 'identifier'],
   ],
 
   supertypes: $ => [
@@ -173,13 +181,17 @@ export default grammar({
   inline: $ => [
     $._simple_statement,
     $._import,
-    $._import_alias,
+    $._alias,
     $._compound_statement,
     $._if_clause,
+    $._async,
+    $._exception,
+    $._with_item,
     $._function_effect,
-    $._suite,
+    $._access_conv,
     $._ref_capture,
     $._owned_capture,
+    $._function_type,
     $._convention,
     $._any_parameter_decl,
     $._lambda_parameter,
@@ -189,14 +201,17 @@ export default grammar({
     $._constraint,
     $._constraint_parameter,
     $._declaration_convention,
+    $._comprehension_clauses,
+    $._collection_element,
+    $._f_expression,
     $._expressions,
     $._atom,
-    $._identifier,
+    $._mlir_identifier,
   ],
 
   reserved: {
     global: _ => [...MOJO_GLOBAL_KEYWORDS, ...PYTHON_GLOBAL_KEYWORDS],
-    mlir: _ => [],
+    any_identifier: _ => [],
   },
 
   word: $ => $.identifier,
@@ -210,13 +225,12 @@ export default grammar({
     // Simple statements
 
     _simple_statements: $ =>
-      seq(sep1($._simple_statement, ';', true), $._newline),
+      seq(sep($._simple_statement, ';', true), $._newline),
 
     _simple_statement: $ =>
       choice(
         $.module_import_statement,
         $.selective_import_statement,
-        $.future_import_statement,
         $.assert_statement,
         $.return_statement,
         $.del_statement,
@@ -228,45 +242,45 @@ export default grammar({
         $.nonlocal_statement,
         $.expression_statement,
         $.comptime_statement,
+        $.enumlike_case,
       ),
 
     module_import_statement: $ =>
-      seq('import', trailingCommaSep1(field('module', $._absolute_import))),
+      seq('import', trailingCommaSep(field('module', $._absolute_import))),
 
     selective_import_statement: $ =>
       seq(
         'from',
         field('module', choice($.import, $.relative_import)),
         'import',
-        choice($._future_import, $.wildcard_import),
+        choice($.import_list, $.wildcard_import),
       ),
 
-    future_import_statement: $ =>
-      seq('from', '__future__', 'import', $._future_import),
-
-    _future_import: $ => choice($._import_list, seq('(', $._import_list, ')')),
-    _import_list: $ => trailingCommaSep1($._absolute_import),
+    import_list: $ => choice($._import_list, seq('(', $._import_list, ')')),
+    _import_list: $ => trailingCommaSep($._absolute_import),
+    _absolute_import: $ => choice($.import, $.aliased_import),
 
     wildcard_import: _ => '*',
     import: $ => $._import,
-    aliased_import: $ => seq($._import, $._import_alias),
+    aliased_import: $ => seq($._import, $._alias),
     relative_import: $ => seq($.import_prefix, optional($._import)),
-    _absolute_import: $ => choice($.import, $.aliased_import),
 
     import_prefix: _ => token(repeat1('.')),
-    _import: $ => field('name', $.dotted_escaped_identifier),
-    _import_alias: $ => seq('as', field('alias', $.identifier)),
+    _import: $ => field('name', $.dotted_identifier),
+    _alias: $ => seq('as', field('alias', $._identifier)),
 
     assert_statement: $ =>
-      seq(optional('comptime'), 'assert', commaSep1($.expression)),
+      seq(optional('comptime'), 'assert', commaSep($.expression)),
 
-    return_statement: $ => seq('return', optional($._expressions)),
+    return_statement: $ =>
+      seq('return', optional(choice($.mlir_attr, $._expressions))),
+
     del_statement: $ => seq('del', $._expressions),
 
     raise_statement: $ =>
       seq(
         'raise',
-        optional($._expressions),
+        optional($.expression),
         optional(seq('from', field('cause', $.expression))),
       ),
 
@@ -274,21 +288,15 @@ export default grammar({
     break_statement: _ => prec.left('break'),
     continue_statement: _ => prec.left('continue'),
 
-    global_statement: $ => seq('global', commaSep1($.identifier)),
-    nonlocal_statement: $ => seq('nonlocal', commaSep1($.identifier)),
+    global_statement: $ => seq('global', commaSep($._identifier)),
+    nonlocal_statement: $ => seq('nonlocal', commaSep($._identifier)),
 
     expression_statement: $ =>
-      choice(
-        $.assignment,
-        $.augmented_assignment,
-        $.yield,
-        $.tuple_expression,
-        $.expression,
-      ),
+      choice($.assignment, $.augmented_assignment, $.yield, $._expressions),
 
     comptime_statement: $ =>
       seq(
-        choice('comptime', 'type'),
+        'comptime',
         choice(
           field('left', $.constrained_comptime_parameter),
           seq(
@@ -296,7 +304,7 @@ export default grammar({
               'left',
               choice($.comptime_parameter, $.constrained_comptime_parameter),
             ),
-            field('operator', '='),
+            '=',
             field('right', $._comptime_rhs),
           ),
         ),
@@ -308,6 +316,7 @@ export default grammar({
     _compound_statement: $ =>
       choice(
         $.if_statement,
+        $.guard_statement,
         $.for_statement,
         $.while_statement,
         $.try_statement,
@@ -317,6 +326,7 @@ export default grammar({
         $.mlir_region_declaration,
         $.struct_declaration,
         $.extension_declaration,
+        $.enumlike_declaration,
         $.trait_declaration,
         $.decorated_declaration,
       ),
@@ -330,17 +340,28 @@ export default grammar({
         optional(field('alternative', $.else_clause)),
       ),
     _if_statement_header: $ => seq(optional('comptime'), $._if_clause),
-    _if_clause: $ => seq('if', field('condition', $.expression)),
+    _if_clause: $ => seq('if', field('condition', $._conditions)),
+    _conditions: $ => sep($._condition, ';'),
+    _condition: $ => choice($.conditional_case_clause, $.expression),
 
     elif_clause: $ =>
       seq(
         'elif',
-        field('condition', $.expression),
+        field('condition', $._conditions),
         ':',
         field('consequence', $._suite),
       ),
 
     else_clause: $ => seq('else', ':', field('body', $._suite)),
+
+    guard_statement: $ =>
+      seq($._guard_statement_header, ':', field('consequence', $._suite)),
+
+    _guard_statement_header: $ =>
+      seq(
+        optional('comptime'),
+        seq('guard', field('condition', $._conditions), 'else'),
+      ),
 
     for_statement: $ =>
       seq(
@@ -352,29 +373,27 @@ export default grammar({
 
     _for_statement_header: $ =>
       seq(
-        optional(choice('async', 'comptime')),
+        optional(choice($._async, 'comptime')),
         'for',
         optional($._declaration_convention),
-        field('left', $._lhs),
+        field('left', $._pattern_list),
         'in',
         field('right', $._expressions),
       ),
 
     for_in_clause: $ =>
-      prec.left(
-        seq(
-          optional('async'),
-          'for',
-          field('left', $._lhs),
-          'in',
-          field('right', trailingCommaSep1($._expression_within_for_in_clause)),
-        ),
+      seq(
+        optional($._async),
+        'for',
+        field('left', $._pattern_list),
+        'in',
+        seq(field('right', $.expression), repeat($.if_clause)),
       ),
 
     while_statement: $ =>
       seq(
         'while',
-        field('condition', $.expression),
+        field('condition', $._condition),
         ':',
         field('body', $._suite),
         optional(field('alternative', $.else_clause)),
@@ -390,60 +409,54 @@ export default grammar({
         optional($.finally_clause),
       ),
 
-    except_clause: $ =>
+    except_clause: $ => seq($._except_clause_header, ':', $._suite),
+    _except_clause_header: $ =>
       seq(
         'except',
         optional('*'),
         optional(
-          choice(
-            seq(
-              field('value', $.expression),
-              optional(seq('as', field('alias', $.expression))),
-            ),
-            commaSep1(field('value', $.expression)),
-          ),
+          choice($.exception, $.aliased_exception, commaSep($.exception)),
         ),
-        ':',
-        $._suite,
+      ),
+    exception: $ => $._exception,
+    aliased_exception: $ => seq($._exception, $._alias),
+    _exception: $ =>
+      field(
+        'type',
+        choice($._non_composite_parameter, $._parameter_member, $.expression),
       ),
 
     finally_clause: $ => seq('finally', ':', $._suite),
 
     with_statement: $ =>
-      seq(
-        optional('async'),
-        'with',
-        $.with_clause,
-        ':',
-        field('body', $._suite),
-      ),
+      seq($._with_statement_header, ':', field('body', $._suite)),
 
-    with_clause: $ =>
-      choice(
-        trailingCommaSep1($.with_item),
-        seq('(', trailingCommaSep1($.with_item), ')'),
-      ),
+    _with_statement_header: $ => seq(optional($._async), 'with', $.with_clause),
+    with_clause: $ => choice($._with_items, seq('(', $._with_items, ')')),
+    _with_items: $ =>
+      trailingCommaSep(choice($.with_item, $.aliased_with_item)),
 
-    with_item: $ => field('value', $.expression),
+    with_item: $ => $._with_item,
+    aliased_with_item: $ => seq($._with_item, $._with_item_alias),
+    _with_item: $ => field('value', $.expression),
+    _with_item_alias: $ => seq('as', field('alias', $.pattern)),
 
     match_statement: $ =>
       seq(
+        optional('comptime'),
         'match',
-        trailingCommaSep1(field('subject', $.expression)),
+        field('subject', $._expressions),
         ':',
         field('body', alias($._match_block, $.block)),
       ),
 
     _match_block: $ =>
-      choice(
-        $._newline,
-        seq($._indent, repeat(field('alternative', $.case_clause)), $._dedent),
-      ),
+      seq($._indent, repeat(field('alternative', $.case_clause)), $._dedent),
 
     case_clause: $ =>
       seq(
         'case',
-        trailingCommaSep1($.case_pattern),
+        trailingCommaSep($._case_any_pattern),
         optional(field('guard', $.if_clause)),
         ':',
         field('consequence', $._suite),
@@ -456,25 +469,37 @@ export default grammar({
 
     function_signature: $ =>
       seq(
-        optional('async'),
+        optional($._async),
         'def',
-        $._comptime_parameter,
+        field('name', $._any_identifier),
+        field('parameters', optional($.parameters_declaration)),
         field('arguments', $.callable_parameters),
         field('effects', optional($.function_effects)),
         field('captures', optional($.capture_parameters)),
         optional($._function_return_type),
         optional($._where_clauses),
       ),
+    _async: $ => choice('__async', 'async'),
 
     function_effects: $ => repeat1($._function_effect),
-    _function_effect: $ => choice($.raises, $.abi, $.thin),
+    _function_effect: $ => choice($.raises, $.abi, $.accesses, $.thin),
 
     raises: $ =>
       prec.right(
         seq('raises', field('error_type', optional($._standalone_parameter))),
       ),
 
-    abi: $ => seq('abi', '(', $.string, ')'),
+    abi: $ => seq('abi', '(', $._standalone_parameter, ')'),
+    accesses: $ =>
+      seq(
+        choice('__accesses', 'accesses'),
+        '(',
+        trailingCommaSep($._access),
+        ')',
+      ),
+
+    _access: $ => seq($._access_conv, choice($.member_access, $._identifier)),
+    _access_conv: $ => choice('imm', 'mut', 'none'),
 
     _function_return_type: $ =>
       seq(
@@ -494,9 +519,9 @@ export default grammar({
       ),
 
     struct_declaration: $ => seq($.struct_header, ':', field('body', $._suite)),
-    struct_header: $ =>
+    struct_header: $ => seq(choice('class', 'struct'), $._any_struct_header),
+    _any_struct_header: $ =>
       seq(
-        choice('class', 'struct'),
         $._comptime_parameter,
         field('conformance', optional($.conformance)),
         optional($._where_clauses),
@@ -505,13 +530,29 @@ export default grammar({
     extension_declaration: $ =>
       seq($.extension_header, ':', field('body', $._suite)),
 
-    extension_header: $ => seq('__extension', field('name', $.identifier)),
+    extension_header: $ =>
+      seq(choice('__extension', 'extension'), field('name', $._identifier)),
+
+    enumlike_declaration: $ =>
+      seq($.enumlike_header, ':', field('body', $._suite)),
+
+    enumlike_header: $ =>
+      seq(choice('__enum', '__union', 'enum', 'union'), $._any_struct_header),
+
+    enumlike_case: $ => seq('case', choice($._identifier, $._union_case)),
+    _union_case: $ =>
+      seq(
+        $._identifier,
+        '(',
+        optional(field('payload', trailingCommaSep($._standalone_parameter))),
+        ')',
+      ),
 
     trait_declaration: $ => seq($.trait_header, ':', field('body', $._suite)),
     trait_header: $ =>
       seq(
         'trait',
-        field('name', $.identifier),
+        field('name', $._identifier),
         field('refinement', optional($.conformance)),
       ),
 
@@ -520,11 +561,19 @@ export default grammar({
 
     _decorator_target: $ =>
       choice(
-        seq($.comptime_statement, $._newline),
+        seq(
+          choice(
+            $.module_import_statement,
+            $.selective_import_statement,
+            $.comptime_statement,
+            $.assignment,
+          ),
+          $._newline,
+        ),
         $.function_declaration,
         $.struct_declaration,
+        $.enumlike_declaration,
         $.trait_declaration,
-        seq($.assignment, $._newline),
       ),
 
     decorator: $ => seq('@', $.expression, $._newline),
@@ -557,7 +606,7 @@ export default grammar({
       seq($._comptime_parameter, $._constraint),
 
     parameters_declaration: $ =>
-      seq('[', trailingCommaSep1($.parameter_declaration), ']'),
+      seq('[', trailingCommaSep($.parameter_declaration), ']'),
 
     parameter_declaration: $ =>
       choice($._any_parameter_decl, $.infer_only_marker),
@@ -566,7 +615,7 @@ export default grammar({
     // Capture parameters
 
     capture_parameters: $ =>
-      seq('{', optional(trailingCommaSep1($.capture_parameter)), '}'),
+      seq('{', optional(trailingCommaSep($.capture_parameter)), '}'),
 
     capture_parameter: $ => choice($._ref_capture, $._owned_capture),
 
@@ -596,8 +645,10 @@ export default grammar({
 
     parenthesized_function_type: $ => seq('(', $.function_type, ')'),
 
+    _function_type: $ => choice($.function_type, $.parenthesized_function_type),
+
     function_type_parameters: $ =>
-      seq('(', optional(trailingCommaSep1($._function_type_parameter)), ')'),
+      seq('(', optional(trailingCommaSep($._function_type_parameter)), ')'),
 
     _function_type_parameter: $ =>
       seq(optional($._convention), $.function_type_parameter),
@@ -614,24 +665,48 @@ export default grammar({
       ),
 
     // -----------------------------------------------------------------------
+    // Generator type
+
+    generator_type: $ =>
+      seq(
+        '__generator_type',
+        field('parameters', optional($.parameters_declaration)),
+        field('body', $._generator_type),
+      ),
+    _generator_type: $ =>
+      choice(
+        $.generator_type,
+        $._function_type,
+        $.mlir_type,
+        $._standalone_parameter,
+      ),
+
+    // -----------------------------------------------------------------------
     // Callable parameters
 
     callable_parameters: $ =>
-      seq('(', optional(trailingCommaSep1($._callable_parameter)), ')'),
+      seq('(', optional(trailingCommaSep($._callable_parameter)), ')'),
 
     _callable_parameter: $ =>
       seq(optional($._convention), $.callable_parameter),
 
     _convention: $ =>
-      choice('deinit', 'out', 'var', $._ref_conv, $._parameterized_ref_conv),
+      choice(
+        'deinit',
+        'var',
+        $._out_conv,
+        $._ref_conv,
+        $._parameterized_ref_conv,
+      ),
 
+    _out_conv: $ => prec.right(seq('out', optional($.convention_parameters))),
     _ref_conv: $ => choice('imm', 'mut', 'ref'),
     _parameterized_ref_conv: $ => seq('ref', $.convention_parameters),
 
     convention_parameters: $ =>
       seq(
         '[',
-        trailingCommaSep1(choice($._standalone_parameter, $.underscore)),
+        trailingCommaSep(choice($._standalone_parameter, $.underscore)),
         ']',
       ),
 
@@ -659,7 +734,7 @@ export default grammar({
     // -----------------------------------------------------------------------
     // Lambda parameters
 
-    lambda_parameters: $ => trailingCommaSep1($.lambda_parameter),
+    _lambda_parameters: $ => trailingCommaSep($.lambda_parameter),
     lambda_parameter: $ =>
       choice($._lambda_parameter, $.lambda_default_parameter_decl),
 
@@ -675,8 +750,7 @@ export default grammar({
       seq($._parameter_decl, '=', field('default', $.expression)),
 
     parameter_decl: $ => $._parameter_decl,
-    _parameter_decl: $ =>
-      field('name', choice($.identifier, $.escaped_identifier)),
+    _parameter_decl: $ => field('name', $._identifier),
 
     variadic_parameter_decl: $ => $._variadic_parameter_decl,
     _variadic_parameter_decl: $ => seq(choice('*', '**'), $._parameter_decl),
@@ -685,10 +759,13 @@ export default grammar({
     // Conformance
 
     conformance: $ =>
-      seq('(', optional(trailingCommaSep1($._conformance_expression)), ')'),
+      seq('(', optional(trailingCommaSep($._conformance_expression)), ')'),
 
     _conformance_expression: $ =>
-      seq($.conformance_parameter, optional($._where_clauses)),
+      seq(
+        $.conformance_parameter,
+        optional(choice($._where_clauses, $.where_else_clause)),
+      ),
 
     conformance_parameter: $ =>
       choice($.named_parameter, $.variadic_parameter, $._standalone_parameter),
@@ -697,28 +774,62 @@ export default grammar({
     // Where clause
 
     _where_clauses: $ => repeat1($.where_clause),
-    where_clause: $ => seq('where', choice($.mlir_attr, $.expression)),
+    where_clause: $ =>
+      prec.right(
+        seq(
+          'where',
+          choice($.mlir_attr, $.expression),
+          optional($.where_else_clause),
+        ),
+      ),
+
+    where_else_clause: $ =>
+      seq(
+        'else',
+        choice($._where_else_message, seq('(', $._where_else_message, ')')),
+      ),
+    _where_else_message: $ => choice($.string, $.concatenated_string),
 
     // -----------------------------------------------------------------------
     // MLIR
 
     mlir_callable_parameters: $ =>
-      seq('(', trailingCommaSep1($.constrained_mlir_parameter_decl), ')'),
+      seq('(', trailingCommaSep($.constrained_mlir_parameter_decl), ')'),
 
     constrained_mlir_parameter_decl: $ =>
       seq($._parameter_decl, $._mlir_constraint),
 
     _mlir_constraint: $ => seq(':', field('constraint', $.mlir_type)),
 
-    mlir_op_parameters: $ =>
-      seq('[', trailingCommaSep1($.named_parameter), ']'),
+    _mlir_op_parameters: $ =>
+      seq(
+        '.',
+        seq('`', $.dotted_mlir_identifier, '`'),
+        field('parameters', optional($.mlir_op_parameters)),
+      ),
+
+    mlir_op_parameters: $ => seq('[', trailingCommaSep($.named_parameter), ']'),
+    mlir_op_template_parameters: $ =>
+      seq(
+        '[',
+        commaSep($._mlir_op_template_escaped_parameters),
+        optional(seq(',', $.named_parameter)),
+        optional(','),
+        ']',
+      ),
+
+    _mlir_op_template_escaped_parameters: $ =>
+      seq('`', repeat1($._mlir_op_template_escaped_part), '`'),
+
+    _mlir_op_template_escaped_part: $ =>
+      choice($.mlir_op_punctuation, $._mlir_parameter, $._mlir_whitespaces),
 
     mlir_attr: $ =>
       seq(
         choice('__mlir_attr', '__mlir_deferred_attr'),
         choice(
-          seq('.', choice($._mlir_attr_escaped_parameters, $.identifier)),
-          seq('[', trailingCommaSep1($.mlir_attr_parameter), ']'),
+          seq('.', choice($._mlir_attr_escaped_parameters, $._mlir_identifier)),
+          seq('[', trailingCommaSep($.mlir_attr_parameter), ']'),
         ),
       ),
 
@@ -740,8 +851,8 @@ export default grammar({
       seq(
         choice('__mlir_type', '__mlir_deferred_type'),
         choice(
-          seq('.', choice($._mlir_type_escaped_parameters, $.identifier)),
-          seq('[', trailingCommaSep1($.mlir_type_parameter), ']'),
+          seq('.', choice($._mlir_type_escaped_parameters, $._mlir_identifier)),
+          seq('[', trailingCommaSep($.mlir_type_parameter), ']'),
         ),
       ),
 
@@ -755,18 +866,19 @@ export default grammar({
       choice(
         $.mlir_type_prefix,
         $.mlir_type_punctuation,
-        $.mlir_parameter,
+        $._mlir_parameter,
         $.mlir_string,
         $._mlir_whitespaces,
       ),
 
-    mlir_parameter: $ => choice($.mlir_dotted_identifier, $.integer),
+    _mlir_parameter: $ =>
+      choice($.integer, $.dotted_mlir_identifier, $._mlir_identifier),
 
     // -----------------------------------------------------------------------
     // Parameters
 
     parameters: $ =>
-      seq('[', optional(trailingCommaSep1($.parameter_expression)), ']'),
+      seq('[', optional(trailingCommaSep($.parameter_expression)), ']'),
 
     parameter_expression: $ =>
       choice(
@@ -776,9 +888,6 @@ export default grammar({
         $.slice,
         $.underscore,
       ),
-
-    parameter_tuple: $ =>
-      seq('(', trailingCommaSep1($._non_composite_parameter), ')'),
 
     parameter_union: $ =>
       seq(
@@ -790,13 +899,16 @@ export default grammar({
       seq($._composable_parameter, repeat1(seq('&', $._composable_parameter))),
 
     _composable_parameter: $ =>
-      choice($.function_type, $._non_composite_parameter),
+      choice($._function_type, $._non_composite_parameter),
 
     named_parameter: $ =>
       seq(
         $._parameter_decl,
         '=',
-        field('value', choice($.function_type, $._parameter_rhs)),
+        field(
+          'value',
+          choice($._function_type, $._parameter_rhs, $.underscore),
+        ),
       ),
 
     variadic_parameter: $ =>
@@ -805,15 +917,20 @@ export default grammar({
         choice($._non_composite_parameter, $._parameter_member),
       ),
 
-    parameter: $ => choice($.identifier, $.self),
+    parameter: $ => choice($._identifier, $.self),
     _non_composite_parameter: $ =>
       choice($.parameter, alias($.subscript, $.generic_parameter)),
 
-    _parameter_member: $ => alias($.member_access, $.parameter_member),
+    _parameter_member: $ =>
+      alias(
+        choice($.member_access, $._inferred_member_access),
+        $.parameter_member,
+      ),
 
     _comptime_rhs: $ =>
       choice(
-        $.function_type,
+        $._function_type,
+        $.generator_type,
         $.mlir_attr,
         $.mlir_type,
         $.parameter_union,
@@ -827,7 +944,7 @@ export default grammar({
     _constraint: $ => seq(':', field('constraint', $._constraint_parameter)),
     _constraint_parameter: $ =>
       choice(
-        $.parameter_tuple,
+        $.generator_type,
         $.parameter_composition,
         $.variadic_parameter,
         $._return_parameter,
@@ -835,44 +952,37 @@ export default grammar({
 
     _return_parameter: $ =>
       choice(
-        $.function_type,
-        $.parenthesized_function_type,
+        $._function_type,
         $.mlir_type,
         $.parameter_union,
         $._standalone_parameter,
       ),
 
     _standalone_parameter: $ =>
-      choice($._non_composite_parameter, $._parameter_member, $.expression),
+      choice(
+        $._non_composite_parameter,
+        $._parameter_member,
+        $._flexible_expression,
+      ),
 
     // -----------------------------------------------------------------------
     // Arguments
 
     arguments: $ => seq('(', optional($._arguments), ')'),
-    _arguments: $ => trailingCommaSep1($.argument),
+    _arguments: $ => trailingCommaSep($.argument),
+
     argument: $ =>
       choice(
+        $.generator_type,
         $.mlir_attr,
-        $.list_splat,
-        alias($.parenthesized_list_splat, $.parenthesized_expression),
-        $.dictionary_splat,
+        $.list_unpacking,
+        $.dictionary_unpacking,
         $.keyword_argument,
         $.expression,
       ),
 
-    list_splat: $ => seq('*', $.expression),
-
-    parenthesized_list_splat: $ =>
-      seq(
-        '(',
-        choice(
-          $.list_splat,
-          alias($.parenthesized_list_splat, $.parenthesized_expression),
-        ),
-        ')',
-      ),
-
-    dictionary_splat: $ => seq('**', $.expression),
+    list_unpacking: $ => seq('*', $.expression),
+    dictionary_unpacking: $ => seq('**', $.expression),
 
     keyword_argument: $ =>
       seq(
@@ -891,7 +1001,7 @@ export default grammar({
           field('left', $.constrained_lhs),
           seq(
             field('left', choice($.constrained_lhs, $._lhs)),
-            field('operator', '='),
+            '=',
             field('right', $._rhs),
           ),
         ),
@@ -899,16 +1009,13 @@ export default grammar({
     constrained_lhs: $ => seq($._lhs, $._constraint),
 
     _declaration_convention: $ => choice('var', 'ref'),
-    _lhs: $ => choice($.pattern_list, $.pattern, $.call),
+    _lhs: $ => choice($._pattern_list, $.call),
     _rhs: $ =>
       choice(
         $.mlir_attr,
         $.assignment,
         $.augmented_assignment,
-        $.pattern_list,
-        $.yield,
-        $.expression_list,
-        $.expression,
+        $._f_expression,
       ),
 
     augmented_assignment: $ =>
@@ -936,88 +1043,111 @@ export default grammar({
       ),
 
     // -----------------------------------------------------------------------
-    // Match cases
+    // Match case patterns
 
-    case_pattern: $ =>
+    _case_any_pattern: $ => choice($._case_pattern, $.value_pattern),
+    _case_pattern: $ => choice($.aliased_pattern, $._pattern),
+
+    value_pattern: $ => seq('==', $.primary_expression),
+    aliased_pattern: $ => seq($._case_pattern, $._alias),
+
+    _pattern: $ =>
       choice(
-        alias($._case_as_pattern, $.as_pattern),
-        $.keyword_pattern,
-        $._simple_pattern,
-      ),
-
-    _case_as_pattern: $ => seq($.case_pattern, 'as', $.identifier),
-
-    keyword_pattern: $ => seq($.identifier, '=', $._simple_pattern),
-
-    _simple_pattern: $ =>
-      choice(
-        $.class_pattern,
-        $.splat_pattern,
-        $.union_pattern,
-        alias($._list_pattern, $.list_pattern),
+        $.or_pattern,
         alias($._tuple_pattern, $.tuple_pattern),
-        $.dict_pattern,
-        $.complex_pattern,
+        alias($._list_pattern, $.list_pattern),
+        $.dictionary_pattern,
+        $.struct_pattern,
+        $.initializer_list_pattern,
+        $.enumlike_case_pattern,
+        $.member_access_pattern,
+        $._identifier_pattern,
+        $.splat_pattern,
+        $.complex_literal_pattern,
+        $.signed_number,
         $.concatenated_string,
         $.string,
-        seq(optional('-'), choice($.integer, $.float)),
-        $.dotted_identifier,
         $.true,
         $.false,
         $.none,
         $.underscore,
       ),
 
-    class_pattern: $ =>
+    or_pattern: $ =>
+      prec.right(
+        seq($._or_pattern, repeat1(prec.left(seq('|', $._or_pattern)))),
+      ),
+    _or_pattern: $ => choice($.value_pattern, $._pattern),
+
+    _tuple_pattern: $ =>
+      seq('(', optional(optional($._collection_elements_pattern)), ')'),
+
+    _list_pattern: $ => seq('[', optional($._collection_elements_pattern), ']'),
+
+    _collection_elements_pattern: $ => trailingCommaSep($._case_any_pattern),
+
+    initializer_list_pattern: $ =>
+      seq('{', optional($._initializer_arguments_pattern), '}'),
+
+    _initializer_arguments_pattern: $ =>
+      trailingCommaSep(choice($._case_pattern, $.keyword_pattern)),
+
+    keyword_pattern: $ => seq($._identifier, '=', $._pattern),
+
+    dictionary_pattern: $ =>
+      seq('{', optional($._dictionary_elements_pattern), '}'),
+
+    _dictionary_elements_pattern: $ =>
+      trailingCommaSep(choice($.key_value_pair_pattern, $.splat_pattern)),
+
+    key_value_pair_pattern: $ =>
+      seq(field('key', $._pattern), ':', field('value', $._case_pattern)),
+
+    struct_pattern: $ =>
       seq(
-        $.dotted_identifier,
+        $._identifier,
+        optional(seq('.', $.dotted_any_identifier)),
         '(',
-        optional(trailingCommaSep1($.case_pattern)),
+        optional($._initializer_arguments_pattern),
         ')',
       ),
 
+    enumlike_case_pattern: $ =>
+      seq('.', choice($._any_identifier, $._union_case_pattern)),
+
+    _union_case_pattern: $ =>
+      seq($._any_identifier, '(', optional($._union_payloads_pattern), ')'),
+    _union_payloads_pattern: $ =>
+      field('payload', trailingCommaSep($._case_pattern)),
+
+    member_access_pattern: $ =>
+      seq($._identifier, '.', $.dotted_any_identifier),
+
+    _identifier_pattern: $ =>
+      seq(optional($._declaration_convention), $._identifier),
+
     splat_pattern: $ =>
-      seq(choice('*', '**'), choice($.identifier, $.underscore)),
-
-    union_pattern: $ =>
-      prec.right(
-        seq($._simple_pattern, repeat1(prec.left(seq('|', $._simple_pattern)))),
-      ),
-
-    _list_pattern: $ =>
-      seq('[', optional(trailingCommaSep1($.case_pattern)), ']'),
-
-    _tuple_pattern: $ =>
-      seq('(', optional(trailingCommaSep1($.case_pattern)), ')'),
-
-    dict_pattern: $ =>
       seq(
-        '{',
-        optional(
-          seq(trailingCommaSep1(choice($.splat_pattern, $._key_value_pattern))),
-        ),
-        '}',
+        choice('*', '**'),
+        choice($.struct_pattern, $._identifier, $.underscore),
       ),
 
-    _key_value_pattern: $ =>
-      seq(field('key', $._simple_pattern), ':', field('value', $.case_pattern)),
+    complex_literal_pattern: $ =>
+      seq($.signed_number, choice('+', '-'), choice($.integer, $.float)),
 
-    complex_pattern: $ =>
-      seq(
-        optional('-'),
-        choice($.integer, $.float),
-        choice('+', '-'),
-        choice($.integer, $.float),
-      ),
+    signed_number: $ => seq(optional('-'), choice($.integer, $.float)),
+
+    // -----------------------------------------------------------------------
+    // Conditional patterns
+
+    conditional_case_clause: $ =>
+      seq('case', $._case_any_pattern, '=', $.expression),
 
     // -----------------------------------------------------------------------
     // Patterns
 
-    pattern_list: $ =>
-      seq(
-        $.pattern,
-        choice(',', seq(repeat1(seq(',', $.pattern)), optional(','))),
-      ),
+    _pattern_list: $ => choice($.pattern_list, $.pattern),
+    pattern_list: $ => sep1($.pattern, ','),
 
     pattern: $ =>
       choice(
@@ -1026,44 +1156,45 @@ export default grammar({
         $.list_splat_pattern,
         $.member_access,
         $.subscript,
-        $.escaped_identifier,
         $._identifier,
         $.underscore,
       ),
 
     list_pattern: $ => seq('[', optional($._patterns), ']'),
     tuple_pattern: $ => seq('(', optional($._patterns), ')'),
-    _patterns: $ => trailingCommaSep1($.pattern),
+    _patterns: $ =>
+      trailingCommaSep(seq(optional($._declaration_convention), $.pattern)),
 
-    list_splat_pattern: $ =>
-      seq('*', choice($.member_access, $.subscript, $._identifier)),
-
-    // Extended patterns (patterns allowed in match statement are far more
-    // flexible than simple patterns though still a subset of "expression")
-
-    as_pattern: $ =>
-      prec.left(
-        seq(
-          $.expression,
-          'as',
-          field('alias', alias($.expression, $.as_pattern_target)),
-        ),
-      ),
+    list_splat_pattern: $ => seq('*', $.pattern),
 
     // -----------------------------------------------------------------------
     // Comprehensions
 
     list_comprehension: $ =>
-      seq('[', field('body', $.expression), $._comprehension_clauses, ']'),
+      seq(
+        '[',
+        field('body', $._flexible_expression),
+        $._comprehension_clauses,
+        ']',
+      ),
 
     set_comprehension: $ =>
-      seq('{', field('body', $.expression), $._comprehension_clauses, '}'),
+      seq(
+        '{',
+        field('body', $._flexible_expression),
+        $._comprehension_clauses,
+        '}',
+      ),
 
     dictionary_comprehension: $ =>
-      seq('{', field('body', $.pair), $._comprehension_clauses, '}'),
+      seq(
+        '{',
+        field('body', $._dictionary_element),
+        $._comprehension_clauses,
+        '}',
+      ),
 
-    _comprehension_clauses: $ =>
-      seq($.for_in_clause, repeat(choice($.for_in_clause, $.if_clause))),
+    _comprehension_clauses: $ => repeat1($.for_in_clause),
 
     // -----------------------------------------------------------------------
     // Parenthesized expressions
@@ -1072,32 +1203,35 @@ export default grammar({
       seq(optional('comptime'), seq('(', choice($.yield, $.expression), ')')),
 
     generator_expression: $ =>
-      seq('(', field('body', $.expression), $._comprehension_clauses, ')'),
+      seq(
+        '(',
+        field('body', $._flexible_expression),
+        $._comprehension_clauses,
+        ')',
+      ),
 
     // -----------------------------------------------------------------------
     // Tuple
 
-    tuple: $ => seq('(', optional($._collection_elements), ')'),
+    tuple: $ => seq('(', optional($._tuple), ')'),
+    _tuple: $ => sep1($._collection_element, ','),
 
     // -----------------------------------------------------------------------
     // Collection displays
 
     list: $ => seq('[', optional($._collection_elements), ']'),
     set: $ => seq('{', $._collection_elements, '}'),
+
+    _collection_elements: $ => trailingCommaSep($._collection_element),
+    _collection_element: $ => choice($.yield, $._flexible_expression),
+
     initializer_list: $ => seq('{', optional($._arguments), '}'),
-    dictionary: $ =>
-      seq(
-        '{',
-        optional(trailingCommaSep1(choice($.dictionary_splat, $.pair))),
-        '}',
-      ),
+    dictionary: $ => seq('{', optional($._dictionary_elements), '}'),
 
-    pair: $ =>
+    _dictionary_elements: $ => trailingCommaSep($._dictionary_element),
+    _dictionary_element: $ => choice($.dictionary_unpacking, $.key_value_pair),
+    key_value_pair: $ =>
       seq(field('key', $.expression), ':', field('value', $.expression)),
-
-    _collection_elements: $ => trailingCommaSep1($._collection_element),
-    _collection_element: $ =>
-      choice($.list_splat, $.parenthesized_list_splat, $.yield, $.expression),
 
     // -----------------------------------------------------------------------
     // Expressions
@@ -1118,22 +1252,14 @@ export default grammar({
         ),
       ),
 
-    _expressions: $ => choice($.mlir_attr, $.expression_list, $.expression),
+    _f_expression: $ => choice($.yield, $._expressions),
+    _expressions: $ => choice($.expression_list, $._flexible_expression),
 
-    expression_list: $ =>
-      prec.right(
-        seq(
-          $.expression,
-          choice(',', seq(repeat1(seq(',', $.expression)), optional(','))),
-        ),
-      ),
-
-    tuple_expression: $ =>
-      seq($.expression, ',', optional(trailingCommaSep1($.expression))),
+    expression_list: $ => prec.right(sep1($._flexible_expression, ',')),
+    _flexible_expression: $ => choice($.list_unpacking, $.expression),
 
     expression: $ =>
       choice(
-        $.as_pattern,
         $.lambda,
         $.ternary_conditional,
         $.walrus_operator,
@@ -1143,45 +1269,35 @@ export default grammar({
         $.primary_expression,
       ),
 
-    lambda: $ =>
-      seq(
-        choice($.lambda_signature, $.lambda_typed_signature),
-        ':',
-        field('body', $.expression),
-      ),
-
+    lambda: $ => seq($.lambda_signature, ':', field('body', $.expression)),
     lambda_signature: $ =>
-      seq('lambda', field('arguments', optional($.lambda_parameters))),
-
-    lambda_typed_signature: $ =>
       seq(
         'lambda',
         field('parameters', optional($.parameters_declaration)),
-        field('arguments', optional($.callable_parameters)),
+        field(
+          'arguments',
+          optional(
+            choice(
+              $.callable_parameters,
+              alias($._lambda_parameters, $.callable_parameters),
+            ),
+          ),
+        ),
         field('effects', optional($.function_effects)),
         field('captures', optional($.capture_parameters)),
         optional($._function_return_type),
       ),
 
-    lambda_within_for_in_clause: $ =>
-      seq(
-        $.lambda_signature,
-        ':',
-        field('body', $._expression_within_for_in_clause),
-      ),
-
-    _expression_within_for_in_clause: $ =>
-      choice($.expression, alias($.lambda_within_for_in_clause, $.lambda)),
-
     ternary_conditional: $ =>
       prec.right(seq($.expression, 'if', $.expression, 'else', $.expression)),
 
     walrus_operator: $ =>
-      seq(
-        optional($._declaration_convention),
-        field('name', $._identifier),
-        field('operator', ':='),
-        field('value', $.expression),
+      prec.left(
+        seq(
+          field('left', $.expression),
+          field('operator', ':='),
+          field('right', $.expression),
+        ),
       ),
 
     comparison_operator: $ =>
@@ -1237,18 +1353,18 @@ export default grammar({
 
     primary_expression: $ =>
       choice(
-        alias($.list_splat_pattern, $.list_splat),
         $.initializer_list,
         $.await,
         $.unary_operator,
         $.transfer_operator,
         $.binary_operator,
         $.member_access,
+        alias($._inferred_member_access, $.member_access),
         $._primary,
         $.concatenated_string,
       ),
 
-    await: $ => prec('unary', seq('await', $.primary_expression)),
+    await: $ => seq(choice('__await', 'await'), $.primary_expression),
 
     unary_operator: $ =>
       prec(
@@ -1259,7 +1375,10 @@ export default grammar({
         ),
       ),
 
-    transfer_operator: $ => seq(field('argument', $.primary_expression), '^'),
+    transfer_operator: $ =>
+      prec.left(
+        seq(field('argument', $.primary_expression), field('operator', '^')),
+      ),
 
     binary_operator: $ => {
       const table = [
@@ -1278,14 +1397,12 @@ export default grammar({
         [prec.left, 'bitwise_or', '|'],
       ];
 
-      // @ts-ignore
       return choice(
         ...table.map(([fn, precedence, operator]) =>
           fn(
             precedence,
             seq(
               field('left', $.primary_expression),
-              // @ts-ignore
               field('operator', operator),
               field('right', $.primary_expression),
             ),
@@ -1298,18 +1415,13 @@ export default grammar({
       prec(
         'call',
         seq(
-          field('value', choice($._primary, $.transfer_operator)),
-          repeat1(seq('.', field('member', $._member))),
+          field('value', choice($.transfer_operator, $._primary)),
+          $._inferred_member_access,
         ),
       ),
 
-    _member: $ =>
-      choice(
-        $.member_call,
-        $.member_subscript,
-        $.escaped_identifier,
-        $._identifier,
-      ),
+    _inferred_member_access: $ => repeat1(seq('.', field('member', $._member))),
+    _member: $ => choice($.member_call, $.member_subscript, $._any_identifier),
 
     call: $ =>
       prec(
@@ -1330,13 +1442,12 @@ export default grammar({
       ),
 
     mlir_op: $ =>
-      seq('__mlir_op', $._mlir_op_parameters, field('arguments', $.arguments)),
-
-    _mlir_op_parameters: $ =>
       seq(
-        '.',
-        seq('`', $.mlir_dotted_identifier, '`'),
-        field('parameters', optional($.mlir_op_parameters)),
+        '__mlir_op',
+        choice(
+          seq($._mlir_op_parameters, field('arguments', $.arguments)),
+          field('parameters', $.mlir_op_template_parameters),
+        ),
       ),
 
     subscript: $ =>
@@ -1366,7 +1477,6 @@ export default grammar({
         $.string,
         $.integer,
         $.float,
-        $.escaped_identifier,
         $._identifier,
         $.true,
         $.false,
@@ -1396,9 +1506,6 @@ export default grammar({
         optional(field('format_specifier', $.format_specifier)),
         '}',
       ),
-
-    _f_expression: $ =>
-      choice($.pattern_list, $.yield, $.expression_list, $.expression),
 
     type_conversion: _ => /![a-z]/,
 
@@ -1486,12 +1593,15 @@ export default grammar({
 
     identifier: _ => /[_\p{XID_Start}][_\p{XID_Continue}]*/,
     escaped_identifier: $ => seq('`', $.escaped_identifier_content, '`'),
-    dotted_identifier: $ => sep1($.identifier, '.'),
-    dotted_escaped_identifier: $ =>
-      sep1(choice($.identifier, $.escaped_identifier), '.'),
-    mlir_dotted_identifier: $ => sep1(reserved('mlir', $.identifier), '.'),
+    dotted_identifier: $ => sep($._identifier, '.'),
+    dotted_mlir_identifier: $ => sep($._mlir_identifier, '.'),
+    dotted_any_identifier: $ => sep($._any_identifier, '.'),
 
-    _identifier: $ => choice($.identifier, alias('match', $.identifier)),
+    _identifier: $ =>
+      prec('identifier', choice($.identifier, $.escaped_identifier)),
+    _mlir_identifier: $ => reserved('any_identifier', $.identifier),
+    _any_identifier: $ =>
+      prec('any_identifier', choice($._mlir_identifier, $.escaped_identifier)),
 
     // -----------------------------------------------------------------------
     // Literals
@@ -1525,8 +1635,8 @@ export default grammar({
  *
  * @returns {SeqRule}
  */
-function commaSep1(rule) {
-  return sep1(rule, ',');
+function commaSep(rule) {
+  return sep(rule, ',');
 }
 
 /**
@@ -1538,8 +1648,8 @@ function commaSep1(rule) {
  *
  * @returns {SeqRule}
  */
-function trailingCommaSep1(rule) {
-  return sep1(rule, ',', true);
+function trailingCommaSep(rule) {
+  return sep(rule, ',', true);
 }
 
 /**
@@ -1550,16 +1660,32 @@ function trailingCommaSep1(rule) {
  *
  * @param {RuleOrLiteral} rule
  *
- * @param {RuleOrLiteral} separator
+ * @param {RuleOrLiteral} sep
  *
  * @param {boolean} trailing
  *
  * @returns {SeqRule}
  */
-function sep1(rule, separator, trailing = false) {
+function sep(rule, sep, trailing = false) {
   if (trailing) {
-    return seq(rule, repeat(seq(separator, rule)), optional(separator));
+    return seq(rule, repeat(seq(sep, rule)), optional(sep));
   } else {
-    return seq(rule, repeat(seq(separator, rule)));
+    return seq(rule, repeat(seq(sep, rule)));
   }
+}
+
+/**
+ * Creates a rule that matches one or more
+ * occurrences of `rule` and one or more
+ * occurrences of `separator` - either between
+ * instances of `rule` or as a trailing character
+ *
+ * @param {RuleOrLiteral} rule
+ *
+ * @param {RuleOrLiteral} sep
+ *
+ * @returns {SeqRule}
+ */
+function sep1(rule, sep) {
+  return seq(rule, choice(sep, seq(repeat1(seq(sep, rule)), optional(sep))));
 }

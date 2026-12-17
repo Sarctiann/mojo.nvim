@@ -1,6 +1,7 @@
 # README Restructure & Tool Support Tracking
 
 **Status:** Implemented
+**Divergence:** Source/status tracking tables now live in `docs/TODO-source-focus.md`; `docs/TODO.md` contains pending tasks only. References to adding tables to `docs/TODO.md` below are historical.
 
 ## Goal
 
@@ -25,11 +26,11 @@ Collapsible `<details>` blocks, one per package manager. The first entry
 
 | Package Manager | Status |
 |-----------------|--------|
-| lazy.nvim       | ✅ Exists |
-| packer.nvim     | 🔴 Pending |
-| mini.deps       | 🔴 Pending |
-| vim-plug        | 🔴 Pending |
-| rocks.nvim      | 🔴 Pending |
+| lazy.nvim       | 󰄬 Exists |
+| packer.nvim     | 󰅙 Pending |
+| mini.deps       | 󰅙 Pending |
+| vim-plug        | 󰅙 Pending |
+| rocks.nvim      | 󰅙 Pending |
 
 Each block shows:
 - Minimal plugin spec
@@ -56,7 +57,7 @@ Brief description of what the tool does for Mojo files.
 </details>
 ```
 
-> **⚠️ Living task — the list below is NOT definitive.** The Neovim ecosystem evolves
+> **󰀦 Living task — the list below is NOT definitive.** The Neovim ecosystem evolves
 > constantly. This task establishes the README structure and tracking system so new
 > integrations can be added incrementally as the community discovers needs —
 > status bars (`lualine.nvim`), custom pickers, or tools that don't exist yet.
@@ -66,23 +67,23 @@ Brief description of what the tool does for Mojo files.
 
 | Category | Tool | Status |
 |----------|------|--------|
-| LSP | nvim-lspconfig | ✅ Done |
-| Formatting | conform.nvim | ✅ Done |
-| Treesitter | nvim-treesitter | ✅ Done |
-| Linting | nvim-lint | 🔴 Pending |
-| Autocompletion | nvim-cmp | 🔴 Pending |
-| Autocompletion | blink.cmp | 🔴 Pending |
-| Snippets | LuaSnip | 🔴 Pending |
-| Debugging | nvim-dap | 🔴 Pending |
-| Testing | neotest | 🔴 Pending |
-| Distro | LazyVim | ✅ Done (adapter exists) |
-| Distro | AstroNvim | 🔴 Pending |
-| Distro | NvChad | 🔴 Pending |
-| Distro | kickstart.nvim | 🔴 Pending |
-| Utilities | telescope.nvim | 🔴 Pending |
-| Utilities | which-key.nvim | 🔴 Pending |
-| Utilities | trouble.nvim | 🔴 Pending |
-| Statusline | lualine.nvim | 🔴 Pending |
+| LSP | nvim-lspconfig | 󰄬 Done |
+| Formatting | conform.nvim | 󰄬 Done |
+| Treesitter | nvim-treesitter | 󰄬 Done |
+| Linting | nvim-lint | 󰅙 Pending |
+| Autocompletion | nvim-cmp | 󰅙 Pending |
+| Autocompletion | blink.cmp | 󰅙 Pending |
+| Snippets | LuaSnip | 󰅙 Pending |
+| Debugging | nvim-dap | 󰅙 Pending |
+| Testing | neotest | 󰅙 Pending |
+| Distro | LazyVim | 󰄬 Done (adapter exists) |
+| Distro | AstroNvim | 󰅙 Pending |
+| Distro | NvChad | 󰅙 Pending |
+| Distro | kickstart.nvim | 󰅙 Pending |
+| Utilities | telescope.nvim | 󰅙 Pending |
+| Utilities | which-key.nvim | 󰅙 Pending |
+| Utilities | trouble.nvim | 󰅙 Pending |
+| Statusline | lualine.nvim | 󰅙 Pending |
 
 ## TODO.md Tracking Table
 
@@ -98,8 +99,8 @@ Each tool follows: Research → Adapter (if needed) → README section.
 
 | Tool | Research | Adapter | README | Status |
 |------|----------|---------|--------|--------|
-| nvim-lint | ⬜ | ⬜ | ⬜ | 🔴 |
-| nvim-cmp | ⬜ | ⬜ | ⬜ | 🔴 |
+| nvim-lint | 󰄮 | 󰄮 | 󰄮 | 󰅙 |
+| nvim-cmp | 󰄮 | 󰄮 | 󰄮 | 󰅙 |
 | ... | ... | ... | ... | ... |
 
 #### Adding new tools

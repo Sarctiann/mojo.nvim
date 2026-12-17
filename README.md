@@ -1,4 +1,4 @@
-# 🔥 mojo.nvim
+# 󰈸 mojo.nvim
 
 Neovim integration for [Mojo](https://www.modular.com/mojo).
 
@@ -63,9 +63,9 @@ Detects Pixi (`pixi.toml` / `.pixi/`) and virtualenv (`.venv/`) projects and act
 
 ### Treesitter
 
-Registers the self-hosted Mojo parser grammar with `nvim-treesitter`. The grammar files live in `tree-sitter/mojo/` — no external parser repo required — and are vendored from [dmitry-salin/tree-sitter-mojo](https://github.com/dmitry-salin/tree-sitter-mojo), which tracks the current [Mojo language reference](https://mojolang.org/docs/reference/) (synced at upstream v1.0.4). Automatically checks for grammar updates and recompiles when needed, with `:Mojo rebuild` (or `:MojoRebuildParser` when `commands.spread = true`) for manual rebuilds.
+Registers the self-hosted Mojo parser grammar with `nvim-treesitter`. The grammar files live in `tree-sitter/mojo/` — no external parser repo required — and are vendored from [dmitry-salin/tree-sitter-mojo](https://github.com/dmitry-salin/tree-sitter-mojo), which tracks the current [Mojo language reference](https://mojolang.org/docs/reference/) (synced at upstream v2.1.0, covering Mojo 1.1/1.2 `match`/`case`, `if case`/`while case`, `comptime match`, contextual member references, `where ... else`, and `not Trait` conformance). Automatically checks for grammar updates and recompiles when needed, with `:Mojo rebuild` (or `:MojoRebuildParser` when `commands.spread = true`) for manual rebuilds.
 
-> **Upgrading note:** existing installs may show transient tree-sitter parse errors on the new Mojo 1.0 lambda syntax until `stale_parser()` detects the grammar change and triggers a rebuild. Rebuild manually with `:MojoRebuildParser` if you hit this right after upgrading.
+> **Upgrading note:** existing installs may show transient tree-sitter parse errors on newer Mojo syntax until `stale_parser()` detects the grammar change and triggers a rebuild. Rebuild manually with `:MojoRebuildParser` if you hit this right after upgrading.
 
 ### LSP
 
@@ -98,7 +98,7 @@ Auto-activates the project environment in new shell terminal buffers. Detects sh
 
 ### Completion
 
-Provides keyword autocompletion for Mojo-specific keywords (54), builtin functions (42), standard library types (52), and snippets (14). Integrates with nvim-cmp and blink.cmp via dedicated adapters. Completion is context-aware — it defers to LSP completions after `.` and `:`.
+Provides keyword autocompletion for Mojo-specific keywords (55), builtin functions (43), standard library types (52), and snippets (16). Integrates with nvim-cmp and blink.cmp via dedicated adapters. Completion is context-aware — it defers to LSP completions after `.` and `:`.
 
 ### Run
 
@@ -191,7 +191,7 @@ require("lualine").setup({
 require("mojo").setup({
   statusline = {
     enabled = true,
-    icon = "🔥",              -- change the icon shown in the statusline
+    icon = "󰈸",              -- change the icon shown in the statusline
     color = "#ff9e64",        -- MojoText / MojoSep color
     icon_color = "#ff6f00",   -- MojoIcon color
     show_env_name = true,     -- show pixi/venv environment name
@@ -333,7 +333,7 @@ All features are enabled by default. Pass `enabled = false` to disable any featu
   sdk_path = nil, -- or "/path/to/mojo/sdk"
   statusline = {
     enabled = true,
-    icon = "🔥",
+    icon = "󰈸",
     show_env_name = true,
     show_sdk_version = true,
     show_lsp = true,
@@ -436,4 +436,4 @@ Every feature accepts an optional `adapter` field in its config table. When set,
 - nvim-cmp / blink.cmp — receives LSP completions from `mojo-lsp-server` via the `nvim_lsp` source
 - which-key.nvim — discovers any Mojo-related keymaps you define
 
-Adapter-based integration for other tools is tracked in `docs/TODO.md`.
+Adapter-based integration for other tools is tracked in `docs/TODO-source-focus.md`.
