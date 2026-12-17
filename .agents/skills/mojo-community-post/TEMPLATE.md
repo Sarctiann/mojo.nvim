@@ -1,7 +1,7 @@
 # Community Post Template
 
 Use this template to write update posts about mojo.nvim for Discord, Reddit, or other
-community channels.
+community channels. Save drafts as `docs/posts/post_<YYYY-MM-DD>.md`.
 
 ## Format
 
@@ -10,6 +10,15 @@ community channels.
 
 <1-2 sentences about what triggered this update>
 
+**Required changes:** <only when users must act; show prominently>
+
+- **<Affected users>** — <exact action required>
+
+**What's new:**
+
+- **<Feature name>** *(<related neovim plugin>)* — <brief description>
+- **<Feature name>** — <brief description (no plugin needed)>
+
 **What we already support:**
 
 - **<Feature name>** *(<related neovim plugin>)* — <brief description>
@@ -17,6 +26,7 @@ community channels.
 
 **Next up:** <teaser about what's coming>
 
+Special thanks to @<handle> for <contribution>!
 ```
 
 ## Annotations
@@ -30,8 +40,11 @@ Each feature line has one of two formats:
 
 ## Rules
 
+- Save drafts to `docs/posts/post_<YYYY-MM-DD>.md`
 - Keep the post short — Discord-friendly (no walls of text)
 - Lead with what triggered the post (new VS Code release, new feature shipped, etc.)
+- Add a prominent `**Required changes:**` section near the top when users must update config or handle a breaking change
+- Always include `Special thanks to @handle for <contribution>!` when external help was received
 - "Next up" is optional — only include if you have concrete plans
 - Always include the repo link in the title (first line)
 - Use bold for feature names, italics in parentheses for plugin references
