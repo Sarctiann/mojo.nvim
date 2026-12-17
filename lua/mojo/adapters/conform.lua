@@ -9,8 +9,18 @@ function M.setup(opts)
 	end
 
 	local config = require("mojo.config").options
-	--- @diagnostic disable-next-line: param-type-mismatch
-	conform.setup(require("mojo.format").opts(opts or config.format))
+	local fmt = require("mojo.format").opts(opts or config.format)
+	conform.formatters = vim.tbl_extend("force", conform.formatters or {}, fmt.formatters)
+	if not conform.formatters_by_ft then
+		conform.formatters_by_ft = fmt.formatters_by_ft
+	elseif not conform.formatters_by_ft.mojo then
+		conform.formatters_by_ft.mojo = fmt.formatters_by_ft.mojo
+	elseif
+		type(conform.formatters_by_ft.mojo) == "table"
+		and not vim.tbl_contains(conform.formatters_by_ft.mojo, "mojo")
+	then
+		table.insert(conform.formatters_by_ft.mojo, "mojo")
+	end
 
 	return true
 end
