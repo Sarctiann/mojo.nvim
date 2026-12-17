@@ -316,6 +316,105 @@ do
 	end
 end
 
+-- DAP adapter preserves existing Mojo configurations and user adapter overrides.
+do
+	local user_adapter = function() end
+	local user_config = {
+		type = "mojo-lldb",
+		request = "launch",
+		name = "User Config",
+		program = "/tmp/user-bin",
+	}
+	local dap_mod = {
+		adapters = { ["mojo-lldb"] = user_adapter },
+		configurations = { mojo = { user_config } },
+		utils = { pick_process = function() end },
+	}
+	package.loaded["dap"] = dap_mod
+	local env = require("mojo.env")
+	local orig_dap = env.get_dap_cmd
+	env.get_dap_cmd = function()
+		return { "mojo-lldb-dap" }, nil
+	end
+
+	local ok1 = dap.setup({ enabled = true })
+	local ok2 = dap.setup({ enabled = true })
+
+	env.get_dap_cmd = orig_dap
+
+	local configs = dap_mod.configurations.mojo
+	local names = {}
+	for _, cfg in ipairs(configs) do
+		names[cfg.name] = (names[cfg.name] or 0) + 1
+	end
+	if ok1 and ok2 and dap_mod.adapters["mojo-lldb"] == user_adapter then
+		pass("DAP adapter preserves existing user adapter override across setup")
+	else
+		fail(
+			string.format(
+				"DAP adapter overwrote user adapter override (ok1=%s, ok2=%s, user=%s)",
+				tostring(ok1),
+				tostring(ok2),
+				tostring(dap_mod.adapters["mojo-lldb"] == user_adapter)
+			)
+		)
+	end
+	if #configs == 5 and configs[1] == user_config then
+		pass("DAP adapter preserves existing Mojo configurations and appends defaults")
+	else
+		fail("DAP adapter configurations not merged correctly: " .. vim.inspect(configs))
+	end
+	if
+		names["Debug Mojo File"] == 1
+		and names["Debug Mojo File (with args)"] == 1
+		and names["Debug Binary"] == 1
+		and names["Attach to Process"] == 1
+		and names["User Config"] == 1
+	then
+		pass("DAP adapter repeated setup does not duplicate configurations")
+	else
+		fail("DAP adapter duplicated/missing configurations: " .. vim.inspect(names))
+	end
+end
+
+-- DAP adapter still registers defaults + adapter when none exist, idempotently.
+do
+	local dap_mod = { adapters = {}, configurations = {}, utils = { pick_process = function() end } }
+	package.loaded["dap"] = dap_mod
+	local env = require("mojo.env")
+	local orig_dap = env.get_dap_cmd
+	env.get_dap_cmd = function()
+		return { "mojo-lldb-dap" }, nil
+	end
+
+	local ok1 = dap.setup({ enabled = true })
+	local adapter_fn = dap_mod.adapters["mojo-lldb"]
+	local configs = dap_mod.configurations.mojo
+	local added_later = {
+		type = "mojo-lldb",
+		request = "launch",
+		name = "Added Later",
+	}
+	table.insert(configs, added_later)
+	local ok2 = dap.setup({ enabled = true })
+
+	env.get_dap_cmd = orig_dap
+
+	if ok1 and ok2 and type(adapter_fn) == "function" and dap_mod.adapters["mojo-lldb"] == adapter_fn then
+		pass("DAP adapter registers default adapter once when none exists")
+	else
+		fail("DAP adapter missing default adapter function")
+	end
+	if dap_mod.configurations.mojo == configs and #configs == 5 and configs[5] == added_later then
+		pass("DAP adapter merges default configurations without replacing existing table")
+	else
+		fail(
+			"DAP adapter expected 5 configurations in the existing table, got "
+				.. tostring(#dap_mod.configurations.mojo)
+		)
+	end
+end
+
 -- Native fallback: when mojo-lldb lacks Python scripting, prefer a system lldb
 -- (opt-in via debug.use_system_lldb); pick_native_lldb returns (bin,
 -- supports_script) and the probe uses a timeout.

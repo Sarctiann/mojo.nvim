@@ -27,11 +27,13 @@ end
 --- @return nil
 function M.setup(opts)
 	opts = opts or {}
+	local augroup = vim.api.nvim_create_augroup("MojoTerminal", { clear = true })
 	if opts.enabled == false or opts.auto_activate == false then
 		return
 	end
 
 	vim.api.nvim_create_autocmd("TermOpen", {
+		group = augroup,
 		callback = function()
 			local buf = vim.api.nvim_get_current_buf()
 			local win = vim.api.nvim_get_current_win()

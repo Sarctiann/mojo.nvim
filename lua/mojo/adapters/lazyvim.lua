@@ -3,12 +3,12 @@ local M = {}
 --- @param opts table|nil
 --- @return table
 function M.treesitter(opts)
-	opts = opts or {}
-	opts.ensure_installed = opts.ensure_installed or {}
-	if not vim.tbl_contains(opts.ensure_installed, "mojo") then
-		table.insert(opts.ensure_installed, "mojo")
+	local result = vim.tbl_extend("force", {}, opts or {})
+	result.ensure_installed = vim.deepcopy((opts and opts.ensure_installed) or {})
+	if not vim.tbl_contains(result.ensure_installed, "mojo") then
+		table.insert(result.ensure_installed, "mojo")
 	end
-	return opts
+	return result
 end
 
 --- @param opts Mojo-lang.LspConfig|nil
