@@ -6,7 +6,7 @@ community channels. Save drafts as `docs/posts/post_<YYYY-MM-DD>.md`.
 ## Format
 
 ```
-# 󰈸 **[mojo.nvim](<repo link>) update**
+# 🔥 **[mojo.nvim](<repo link>) update**
 
 <1-2 sentences about what triggered this update>
 
@@ -47,13 +47,14 @@ Each feature line has one of two formats:
 - Always include `Special thanks to @handle for <contribution>!` when external help was received
 - "Next up" is optional — only include if you have concrete plans
 - Always include the repo link in the title (first line)
+- Use the 🔥 emoji in the title — never Nerd Font icons
 - Use bold for feature names, italics in parentheses for plugin references
 - One feature per bullet, grouped logically
 
 ## Example
 
 ```markdown
-# 󰈸 **[mojo.nvim](https://github.com/Sarctiann/mojo.nvim) update**
+# 🔥 **[mojo.nvim](https://github.com/Sarctiann/mojo.nvim) update**
 
 We audited the latest `vscode-mojo` v26.6.0 against mojo.nvim and the gap is narrowing fast.
 

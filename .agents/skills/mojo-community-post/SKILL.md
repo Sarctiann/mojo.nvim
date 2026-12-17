@@ -21,7 +21,7 @@ Write short update posts about mojo.nvim for community channels.
 ## Format
 
 ```
-󰈸 **[mojo.nvim](<repo link>) update**
+🔥 **[mojo.nvim](<repo link>) update**
 
 <1-2 sentences about what triggered this update>
 
@@ -53,6 +53,7 @@ Special thanks to @handle for <contribution>!
 - `**Feature** *(plugin)* — desc` for plugin integrations
 - `**Feature** — desc` for self-contained features
 - Always include the repo link in the title (first line)
+- Use the 🔥 emoji in the title — never Nerd Font icons
 - Focus on plugin tooling for Mojo — avoid repo maintenance (scripts, docs, README changes)
 
 ## Reference
