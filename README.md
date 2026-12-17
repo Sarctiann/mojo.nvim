@@ -65,7 +65,7 @@ Detects Pixi (`pixi.toml` / `.pixi/`) and virtualenv (`.venv/`) projects and act
 
 Registers the self-hosted Mojo parser grammar with `nvim-treesitter`. The grammar files live in `tree-sitter/mojo/` — no external parser repo required — and are vendored from [dmitry-salin/tree-sitter-mojo](https://github.com/dmitry-salin/tree-sitter-mojo), which tracks the current [Mojo language reference](https://mojolang.org/docs/reference/) (synced at upstream v2.1.0, covering Mojo 1.1/1.2 `match`/`case`, `if case`/`while case`, `comptime match`, contextual member references, `where ... else`, and `not Trait` conformance). Automatically checks for grammar updates and recompiles when needed, with `:Mojo rebuild` (or `:MojoRebuildParser` when `commands.spread = true`) for manual rebuilds.
 
-> **Upgrading note:** existing installs may show transient tree-sitter parse errors on newer Mojo syntax until `stale_parser()` detects the grammar change and triggers a rebuild. Rebuild manually with `:MojoRebuildParser` if you hit this right after upgrading.
+> **Upgrading note:** existing installs may show transient tree-sitter parse errors on newer Mojo syntax until `stale_parser()` detects the grammar change and triggers a rebuild. Rebuild manually with `:Mojo rebuild` if you hit this right after upgrading.
 
 ### LSP
 
@@ -110,11 +110,11 @@ Execute the current Mojo file with `:Mojo run` (opens a terminal split) or `:Moj
 
 Debug the current Mojo file with `:Mojo debug` (auto-selects backend), `:Mojo debug-native` (terminal via `mojo-lldb`), or `:Mojo debug-dap` (nvim-dap). The auto backend prefers DAP when `mojo-lldb-dap` is available, falling back to native `mojo-lldb`. Works with both pixi and uv projects.
 
-Native debug (`:MojoDebugNative`) opens a terminal with LLDB keymaps: `r` (run), `n` (next), `s` (step), `c` (continue), `v` (frame variable), `b` (sync breakpoints), `q`/`<Esc>`/`<CR>` (close). Editor breakpoints placed via nvim-dap (`<leader>db`) or the `:Mojo debug toggle_bp` command are synced to LLDB on launch, save, and manual sync.
+Native debug (`:Mojo debug-native`) opens a terminal with LLDB keymaps: `r` (run), `n` (next), `s` (step), `c` (continue), `v` (frame variable), `b` (sync breakpoints), `q`/`<Esc>`/`<CR>` (close). Editor breakpoints placed via nvim-dap (`<leader>db`) or the `:Mojo debug toggle_bp` command are synced to LLDB on launch, save, and manual sync.
 
 ![Debug Mojo programs](docs/readme-assets/debug-mojo.gif)
 
-DAP debug (`:MojoDebugDap`) requires [nvim-dap](https://github.com/mfussenegger/nvim-dap) and provides four launch configurations: Debug Mojo File, Debug Mojo File (with args), Debug Binary, and Attach to Process.
+DAP debug (`:Mojo debug-dap`) requires [nvim-dap](https://github.com/mfussenegger/nvim-dap) and provides four launch configurations: Debug Mojo File, Debug Mojo File (with args), Debug Binary, and Attach to Process.
 
 **macOS note:** The plugin automatically removes quarantine and re-signs debug adapter binaries (`mojo-lldb-dap` / `_mojo-lldb-dap` / `lldb-dap`) on macOS. Both native and DAP debugging work on macOS with pixi and uv projects.
 
@@ -126,7 +126,7 @@ Sets 4-space indentation for Mojo files (matching Python-style conventions) via 
 
 ## Commands
 
-Commands are configured via the `commands` option. By default only the master `:Mojo` command is created (`commands.spread = false`). Set `commands.spread = true` to also register the individual commands.
+Commands are configured via the `commands` option. By default only the master `:Mojo` command is created (`commands.spread = false`); use `:Mojo refresh`, `:Mojo debug-dap`, `:Mojo menu`, etc. Set `commands.spread = true` to also register the individual commands.
 
 | Command              | Description                                                |
 | -------------------- | ---------------------------------------------------------- |
@@ -154,15 +154,15 @@ Default keymaps for Mojo buffers. These can be overridden or disabled per-keymap
 | -------------------- | ---------------- | ----------------- | --------------------------------------------- |
 | `K`                  | Normal           | `FileType mojo`   | Signature help inside parens, hover otherwise |
 | `<leader>ca`         | Normal, Visual   | `FileType mojo`   | Code action (`vim.lsp.buf.code_action`)       |
-| `q`, `<Esc>`, `<CR>` | Normal, Terminal | `:MojoRun` buffer | Close run terminal                            |
+| `q`, `<Esc>`, `<CR>` | Normal, Terminal | `:Mojo run` buffer | Close run terminal                            |
 | `r` `n` `s` `c` `v`  | Normal           | Debug terminal    | LLDB: run, next, step, continue, frame var    |
 | `b`                  | Normal           | Debug terminal    | Re-sync breakpoints from editor signs         |
 
-The `:MojoMenu` floating window also has numbered keymaps `1`..`N` for each action (restart/stop LSP, refresh SDK, cache location, clear cache), and `q` / `<Esc>` to close.
+The `:Mojo menu` floating window also has numbered keymaps `1`..`N` for each action (restart/stop LSP, refresh SDK, cache location, clear cache), and `q` / `<Esc>` to close.
 
 ## Statusline
 
-Shows environment name, SDK version, and tool status indicators (LSP, formatter, debugger, diagnostics). Indicators are clickable — click on any to open the `:MojoMenu` floating window with restart/stop LSP and refresh SDK actions.
+Shows environment name, SDK version, and tool status indicators (LSP, formatter, debugger, diagnostics). Indicators are clickable — click on any to open the `:Mojo menu` floating window with restart/stop LSP and refresh SDK actions.
 
 Status icons: `󰄬` (active/green), `○` (inactive/yellow), `󰅖` (error/red).
 
@@ -172,17 +172,30 @@ Configure per-indicator with `statusline` options or use `require("mojo.status")
 
 ### Lualine integration
 
-The lualine adapter auto-injects the Mojo component into `lualine_x`. If lualine loads after mojo.nvim, the adapter wraps `lualine.setup` to inject on first call.
+Add the Mojo component to a lualine section with `require("mojo.adapters.lualine").section()`:
 
 ```lua
 require("lualine").setup({
   sections = {
     lualine_x = {
-      -- The Mojo component is injected here automatically.
+      require("mojo.adapters.lualine").section(),
       -- Add your own sections around it.
     },
   },
 })
+```
+
+If lualine is already loaded when `require("mojo").setup()` runs, the adapter hooks later `lualine.setup` calls idempotently and injects the component once into `lualine_x` (or `lualine_y`) when section config is available. Repeated setup does not duplicate the component, and the adapter never patches global `require`. If lualine was configured before mojo.nvim, add `section()` explicitly as shown above.
+
+For LazyVim, register the section through a lualine plugin opts override:
+
+```lua
+{
+  "nvim-lualine/lualine.nvim",
+  opts = function(_, opts)
+    table.insert(opts.sections.lualine_x, require("mojo.adapters.lualine").section())
+  end,
+}
 ```
 
 **Icon and color options:**
@@ -200,7 +213,7 @@ require("mojo").setup({
     show_fmt = true,          -- show formatter status indicator
     show_dbg = true,          -- show debugger status indicator
     show_diag = true,         -- show diagnostic count
-    clickable = true,         -- click to open :MojoMenu
+    clickable = true,         -- click to open :Mojo menu
   },
 })
 ```
@@ -328,7 +341,7 @@ All features are enabled by default. Pass `enabled = false` to disable any featu
   },
   commands = {
     master = true, -- creates :Mojo {subcommand} with tab-completion
-    spread = false, -- creates individual :MojoMenu, :MojoRun, etc.
+    spread = false, -- also creates individual :MojoMenu, :MojoRun, etc.
   },
   sdk_path = nil, -- or "/path/to/mojo/sdk"
   statusline = {
@@ -394,6 +407,8 @@ All integrations are optional — the plugin degrades gracefully if the backend 
 
 AstroNvim, NvChad, and kickstart.nvim work by just adding `{ "Sarctiann/mojo.nvim" }` to your plugins — no adapter needed.
 
+Most adapters register automatically through third-party runtime APIs or Mojo-owned namespaces (LSP config, treesitter, conform, completion sources, DAP configurations). The statusline adapter is the exception: lualine has no runtime API to add sections, so load `require("mojo.adapters.lualine").section()` explicitly in its sections (see [Lualine integration](#lualine-integration)).
+
 Each adapter can be replaced via its feature's `adapter` config field for custom behavior.
 
 ## Notes
@@ -402,7 +417,7 @@ Each adapter can be replaced via its feature's `adapter` config field for custom
 - Debugging is enabled by default; both native and DAP backends degrade gracefully when binaries not found. On macOS, the plugin automatically handles quarantine and code-signing for debug adapter binaries
 - When `verbose = true`, logs are written to `mojo-debug.log` in the current working directory
 - The plugin auto-activates Pixi or venv project environments before Mojo LSP startup and in terminal buffers
-- Treesitter is isolated behind `lua/mojo/treesitter.lua`. The parser grammar is self-hosted in `tree-sitter/mojo/`. The plugin auto-rebuilds the parser when the grammar source changes; `:MojoRebuildParser` is available for manual rebuilds
+- Treesitter is isolated behind `lua/mojo/treesitter.lua`. The parser grammar is self-hosted in `tree-sitter/mojo/`. The plugin auto-rebuilds the parser when the grammar source changes; `:Mojo rebuild` is available for manual rebuilds
 - Mojo files use 4-space indentation (configured via `ftplugin/mojo.lua`)
 
 ### Environment detection chain
@@ -413,7 +428,7 @@ Each adapter can be replaced via its feature's `adapter` config field for custom
 4. **Virtual environment** — `.venv/bin/`
 5. **No environment** — falls back to system PATH
 
-Detection results are cached per project root. Clear cache with `:MojoRefreshSDK`.
+Detection results are cached per project root. Clear cache with `:Mojo refresh` (or `:MojoRefreshSDK` when `commands.spread = true`).
 
 ### LSP crash recovery
 

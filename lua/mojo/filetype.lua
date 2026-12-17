@@ -12,7 +12,9 @@ function M.setup()
 		},
 	})
 
+	local augroup = vim.api.nvim_create_augroup("MojoFiletype", { clear = true })
 	vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile" }, {
+		group = augroup,
 		pattern = { "*.mojo", "*.mojoc", "*.🔥" },
 		callback = function(ev)
 			local path = vim.api.nvim_buf_get_name(ev.buf)

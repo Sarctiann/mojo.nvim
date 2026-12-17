@@ -78,7 +78,9 @@ function M:get_completions(context, callback)
 	})
 end
 
---- Returns blink.cmp configuration for Mojo filetype.
+local filetype_registered = false
+
+--- Returns blink.cmp 1.x configuration for the Mojo filetype.
 --- @param opts Mojo-lang.CompletionConfig|nil
 --- @return table
 function M.opts(opts)
@@ -86,18 +88,28 @@ function M.opts(opts)
 
 	return {
 		sources = {
-			completion = {
-				enabled_providers = { "lsp", "mojo", "snippets", "buffer", "path" },
+			providers = {
+				mojo = {
+					name = "mojo",
+					module = "mojo.adapters.blink",
+					opts = opts,
+				},
 			},
-		},
-		providers = {
-			mojo = {
-				name = "mojo",
-				module = "mojo.adapters.blink",
-				opts = opts,
+			per_filetype = {
+				mojo = { "lsp", "mojo", "snippets", "buffer", "path" },
 			},
 		},
 	}
+end
+
+--- @param blink table
+--- @return table
+local function get_config(blink)
+	local ok, config = pcall(require, "blink.cmp.config")
+	if ok and type(config) == "table" then
+		return config
+	end
+	return type(blink.config) == "table" and blink.config or {}
 end
 
 --- @param opts Mojo-lang.CompletionConfig|nil
@@ -113,14 +125,42 @@ function M.setup(opts)
 		return false
 	end
 
-	local user_opts = M.opts(opts)
-	local existing_providers = vim.tbl_get(blink, "config", "providers") or {}
-	local providers = vim.tbl_deep_extend("force", existing_providers, user_opts.providers or {})
+	local config = get_config(blink)
+	local sources = config.sources
+	if type(sources) ~= "table" then
+		return false
+	end
+	sources.providers = sources.providers or {}
+	sources.per_filetype = sources.per_filetype or {}
 
-	blink.setup({
-		providers = providers,
-		sources = user_opts.sources,
-	})
+	local mojo_opts = M.opts(opts)
+	local provider = mojo_opts.sources.providers.mojo
+
+	if sources.providers.mojo == nil then
+		if type(blink.add_source_provider) == "function" then
+			blink.add_source_provider("mojo", provider)
+		else
+			sources.providers.mojo = provider
+		end
+	end
+
+	if not filetype_registered then
+		if type(blink.add_filetype_source) == "function" then
+			blink.add_filetype_source("mojo", "mojo")
+			filetype_registered = true
+		else
+			local existing = sources.per_filetype.mojo
+			if existing == nil then
+				sources.per_filetype.mojo = vim.deepcopy(mojo_opts.sources.per_filetype.mojo)
+				filetype_registered = true
+			elseif type(existing) == "table" then
+				if not vim.tbl_contains(existing, "mojo") then
+					table.insert(existing, "mojo")
+				end
+				filetype_registered = true
+			end
+		end
+	end
 
 	return true
 end

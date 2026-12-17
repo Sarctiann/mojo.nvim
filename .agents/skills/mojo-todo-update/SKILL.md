@@ -1,6 +1,6 @@
 ---
 name: mojo-todo-update
-description: Use when maintaining docs/TODO.md or docs/TODO-source-focus.md after investigating Mojo language changes, VS Code releases, Neovim plugin API changes, completing a task, or auditing new tooling.
+description: Use when maintaining docs/TODO.md or docs/TODO-source-focus.md after investigating Mojo language changes, VS Code releases, Neovim plugin API changes, completing a task, auditing new tooling, or when asked to abort/cerrar/terminar/limpiar pending TODO items.
 license: MIT
 compatibility: opencode
 metadata:
@@ -24,6 +24,43 @@ when a task simply moves through the workflow. Reference and audit information
 never belongs in `docs/TODO.md`; actionable tasks never belong in
 `docs/TODO-source-focus.md`. Durable design decisions and rationale belong in
 `docs/superpowers/specs/` or the relevant user/contributor documentation.
+
+## 󰀦 CRITICAL RULE: Never bulk-clear pending tasks
+
+Deleting an entry from `docs/TODO.md` requires either:
+
+1. Trigger 5 ("Task completed"): the task was actually implemented and
+   verified (tests/commands pass, docs updated), or
+2. The user's explicit instruction to discard that task without implementing it.
+
+Requests phrased as "abortar", "cancelar", "limpiar", "cerrar", or "terminar"
+are ambiguous. Do not treat them as permission to delete pending tasks. Ask
+whether the user wants the tasks executed (`mojo-task-workflow`) or discarded.
+If the user invokes the task workflow, delete nothing until each task is done.
+
+**No exceptions:**
+- Never replace pending tasks with `## All up to date` because they were
+  "aborted" or dropped
+- Never run this skill as a shortcut to clear unimplemented work
+- Never edit `docs/TODO.md` before the corresponding implementation/tests/docs
+  are complete
+- If tasks were removed by mistake, restore them from git and execute them
+
+| Excuse | Reality |
+| ------ | ------- |
+| "El usuario dijo abortar/cancelar/limpiar → borrar pendientes" | Ambiguous wording; ask or execute via `mojo-task-workflow`. Deletion needs completion evidence or explicit discard instruction. |
+| "Pasar TODO a All up to date cierra el pedido" | `All up to date` means work completed and verified, not tasks erased. |
+| "Borro las tareas y el TODO queda limpio" | A clean TODO with deleted work is data loss; restore and implement, or get explicit discard confirmation. |
+
+## Red Flags - STOP
+
+- About to empty `docs/TODO.md` without code/test changes
+- About to switch to `## All up to date` for any reason other than verified
+  completion or explicit discard
+- Treating Spanish "abortar/cancelar" as delete without confirmation
+- Using this skill before loading `mojo-task-workflow` to implement
+
+**All of these mean: stop, restore any deleted tasks, and implement them.**
 
 ## North Star
 
@@ -83,6 +120,9 @@ Triggers: nvim-dap, nvim-lspconfig, nvim-treesitter, conform.nvim, blink.cmp, nv
   the adapter design changes
 
 ### 5. Task completed
+
+Apply this trigger only when the task was actually implemented and verified,
+or the user explicitly confirmed discarding it without implementation.
 
 - Delete the completed task entry from `docs/TODO.md` — never mark it `[done]`
   or leave it in TODO.md
@@ -152,7 +192,10 @@ plus one section and one checklist line):
 
 Use the ISO date of the audit/task completion and the latest stable Mojo version
 accounted for (for example `- [x] 2026-12-17: 1.2.0`). Do not leave priority
-headings, completed tasks, audit tables, or notes in this state.
+headings, completed tasks, audit tables, or notes in this state. Never write
+this state as a shortcut to clear pending tasks; it is valid only after all
+pending tasks were completed and verified (or explicitly discarded by the
+user).
 
 ### `docs/TODO-source-focus.md` — static source/audit reference
 
@@ -186,6 +229,8 @@ Standalone audit sections may use table columns suited to the audit (for example
 
 - `docs/TODO.md` contains only actionable pending tasks
 - Completed tasks are deleted from `docs/TODO.md`; never keep `[done]` entries there
+- Never delete a pending task without verified completion or explicit user instruction to discard it
+- Never reach `All up to date` by bulk-clearing pending tasks
 - Re-number all remaining tasks after adding/removing any entry
 - Omit empty priority sections and never leave `All up to date` alongside tasks
 - Every task has `Created` and `Updated` dates, a sovereignty rule, and scope

@@ -1,6 +1,6 @@
 ---
 name: mojo-task-workflow
-description: Use when executing any task from docs/TODO.md. Covers the full lifecycle: identify → spec → plan → implement → docs → PR.
+description: Use when executing any task from docs/TODO.md, including requests to abort, cerrar, terminar, or limpiar pending TODO items. Covers the full lifecycle: identify → spec → plan → implement → docs → PR.
 license: MIT
 compatibility: opencode
 metadata:
@@ -17,6 +17,41 @@ This skill **consumes** TODO entries — it does not define them (see
 If during implementation you discover something that should be tracked but
 isn't, load `mojo-todo-update` to add an actionable task to `docs/TODO.md` (or
 update `docs/TODO-source-focus.md` for reference findings), then resume here.
+
+## 󰀦 CRITICAL RULE: Clearing/aborting pending TODOs means implementing them
+
+When asked to abort, cancel, clear, close, or finish pending `docs/TODO.md`
+tasks (including Spanish wording like "abortemos", "terminemos", "cerremos",
+"limpiemos"), execute every pending task through this workflow until none
+remain. Do not delete TODO entries or switch to `## All up to date` as if the
+work were done.
+
+Only discard tasks without implementing them when the user explicitly says
+they should be deleted/dropped and not worked on. If wording is ambiguous, ask
+one clarifying question before editing `docs/TODO.md`; when the user names this
+workflow, interpret it as execution, not deletion.
+
+**No exceptions:**
+- Never bulk-clear `docs/TODO.md` to `## All up to date`
+- Never remove a task without implementation/test evidence or the user's
+  explicit instruction to discard it
+- Never treat a TODO as empty until this workflow completed each entry
+- If tasks were removed by mistake, restore them from git and execute them
+
+| Excuse | Reality |
+| ------ | ------- |
+| "El usuario dijo abortar → hay que borrar tareas" | "Abortar/cerrar/terminar" pending tasks means execute them; only explicit discard authorizes deletion. |
+| "Actualizo TODO con mojo-todo-update y queda All up to date" | `mojo-todo-update` removes a task only after completion evidence; it is not a bulk-clear tool. |
+| "Son muchas tareas, las elimino para cerrar el TODO" | Multiple tasks are executed and verified before deletion; never empty `docs/TODO.md` to look finished. |
+
+## Red Flags - STOP
+
+- Editing `docs/TODO.md` before implementing any task
+- `docs/TODO.md` becoming `All up to date` with no code/test changes
+- Interpreting Spanish "abortar/cancelar" as delete without confirmation
+- Loading `mojo-todo-update` before finishing implementation
+
+**All of these mean: restore the tasks and run this workflow.**
 
 ## 󰀦 CRITICAL RULE: Never touch main
 
@@ -76,10 +111,12 @@ Project conventions:
 - `AGENTS.md` — only if sovereignty rules or conventions change
 - `docs/posts/` — optionally draft a community update post (see `mojo-community-post`)
 
-Then load `mojo-todo-update` to delete the completed task from `docs/TODO.md`,
-re-number remaining tasks, update `docs/TODO-source-focus.md` if a tracked
-audit status changed, and switch `docs/TODO.md` to the `## All up to date` state
-if that was the last pending task.
+Only after steps 2–4 are complete and tests pass, load `mojo-todo-update` to
+delete the completed task from `docs/TODO.md`, re-number remaining tasks,
+update `docs/TODO-source-focus.md` if a tracked audit status changed, and
+switch `docs/TODO.md` to the `## All up to date` state if that was the last
+pending task. If the request covers all pending tasks, repeat steps 1–5 for
+every entry before removing it.
 
 Finally, load `update-docs` to audit cross-document consistency and suggest
 any remaining doc improvements before merging.

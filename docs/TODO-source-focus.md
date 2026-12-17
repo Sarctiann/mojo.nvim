@@ -16,16 +16,16 @@
 > never call a third-party plugin's `setup()` in a way that resets user
 > configuration, clear third-party augroups, overwrite user-owned tables, or
 > lose user settings depending on load order. The conform adapter issue is
-> resolved by PR #14 and is not listed below. Actionable items for this audit
-> live in `docs/TODO.md`.
+> resolved by PR #14 and is not listed below. All findings below were resolved
+> on 2026-12-17; no pending tasks remain in `docs/TODO.md`.
 
-| File                                    | Priority | Finding                                                                                                                                                                                                                                                                                                       |
-| --------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lua/mojo/adapters/blink.lua`           | P1       | Calls `blink.setup()` with partial/outdated config. blink.cmp 1.x ignores setup once already initialized (mojo source never registered) or locks the user's later `setup()` out; config shape (`providers` top-level, `sources.completion.enabled_providers`) does not match blink 1.x (`sources.providers`). |
-| `lua/mojo/adapters/dap.lua`             | P1       | `dap.configurations.mojo = { ... }` replaces the whole table, dropping user-defined Mojo launch/attach configurations; `dap.adapters["mojo-lldb"]` also overwrites a user override.                                                                                                                           |
-| `lua/mojo/adapters/nvim-cmp.lua`        | P2       | `cmp.setup.filetype("mojo", ...)` overwrites/replaces user Mojo filetype sources; repeated setup re-registers the `mojo` source. Should merge with existing config and be idempotent.                                                                                                                         |
-| `lua/mojo/adapters/lualine.lua`         | P2       | Monkeypatches global `_G.require` and `lualine.setup`; repeated `mojo.setup()` before lualine loads can stack wrappers and inject the component multiple times.                                                                                                                                               |
-| `lua/mojo/filetype.lua`, `terminal.lua` | P2       | Autocmds are created outside a namespaced augroup, so repeated `mojo.setup()` duplicates `BufReadPre`/`BufNewFile`/`TermOpen` callbacks (duplicate env activation). `adapters/lazyvim.lua` also mutates caller `opts` in place.                                                                               |
+| File                                    | Priority | Status | Resolution                                                                                                                                                                                                                                                                                         |
+| --------------------------------------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lua/mojo/adapters/blink.lua`           | P1       | 󰄬      | Registers the `mojo` provider and filetype source via blink.cmp 1.x runtime APIs without calling `blink.setup()`; `M.opts()` uses `sources.providers` / `sources.per_filetype`, preserving user providers, sources, and `inherit_defaults`.                                                      |
+| `lua/mojo/adapters/dap.lua`             | P1       | 󰄬      | Preserves existing user `dap.adapters["mojo-lldb"]` overrides and merges default `dap.configurations.mojo` entries by name without replacing user configurations or duplicating entries on repeated setup.                                                                                         |
+| `lua/mojo/adapters/nvim-cmp.lua`        | P2       | 󰄬      | Merges the `mojo` source into existing Mojo filetype config/sources without replacing user settings, and guards `register_source("mojo", ...)` against repeated registration.                                                                                                                     |
+| `lua/mojo/adapters/lualine.lua`         | P2       | 󰄬      | Removes the global `_G.require` monkeypatch; exports `M.section()` for explicit use (required for lazy-loaded lualine setups such as LazyVim), injects once when loaded lualine section config is available, and installs an idempotent `lualine.setup` hook that deduplicates the component. |
+| `lua/mojo/filetype.lua`, `terminal.lua` | P2       | 󰄬      | Registers autocmds in cleared `MojoFiletype` and `MojoTerminal` augroups so repeated setup does not duplicate callbacks; `adapters/lazyvim.lua` copies `opts` and `ensure_installed` before adding `mojo`.                                                                                         |
 
 ---
 
@@ -44,7 +44,7 @@
 | LSP status bar (running/stopped/crashed)    | 󰄬      | `status.lua` — lsp_status() runtime tracking in statusline                                |
 | Crashed-state distinction (26.6.0)          | 󰄬      | Crash counter with capped-out state + exponential backoff                                 |
 | Click-to-restart LSP from status bar        | 󰄬      | Clickable status component with action menu                                               |
-| `Mojo: Refresh SDK Detection` command       | 󰄬      | `:MojoRefreshSDK` user command                                                            |
+| `Mojo: Refresh SDK Detection` command       | 󰄬      | `:Mojo refresh` (or `:MojoRefreshSDK` with `commands.spread = true`)                     |
 | `mojo.sdk.path` override setting            | 󰄬      | `config.sdk_path` + `$MOJO_SDK_PATH` env var                                              |
 | `mojo.preferWorkspaceEnv` setting           | 󱎕      | sdk_path override bypasses auto-detect; no soft priority                                  |
 | `.derived/` monorepo SDK detection          | 󰄬      | Added `derived` type to `detect.lua`                                                      |
@@ -66,8 +66,8 @@
 | Doc string code blocks LSP            | 󱎕      | LSP provides it automatically; no mention in docs                                                  |
 | Filter diagnostics in docstrings      | 󰄬      | `config.lsp.filter_docstring_diagnostics` option                                                   |
 | `mojo.lsp.includeDirs`                | 󰄬      | `config.lsp.include_dirs` option                                                                   |
-| Stop LSP server command               | 󰄬      | `:MojoStopLSP` command                                                                             |
-| Restart extension command             | 󰄬      | `:MojoRestartLSP` command                                                                          |
+| Stop LSP server command               | 󰄬      | `:Mojo stop` command                                                                               |
+| Restart extension command             | 󰄬      | `:Mojo restart` command                                                                            |
 | Inline error display                  | 󰅖      | No Error Lens equivalent                                                                           |
 
 ### Debugging (audited: 2026-12-17)
@@ -76,7 +76,7 @@
 | ---------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | LLDB debug adapter                 | 󰄬      | `mojo-lldb-dap` + `_mojo-lldb-dap` (arm64); also `lldb-dap` from system PATH                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | AOT compile + LLDB attach (26.6.0) | 󰄬      | AOT via `mojo build --debug-level=full -O0`; re-signed with `get-task-allow` on macOS                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Debug Mojo File action             | 󰄬      | `:MojoDebug` (auto), `:MojoDebugNative`, `:MojoDebugDap`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Debug Mojo File action             | 󰄬      | `:Mojo debug` (auto), `:Mojo debug-native`, `:Mojo debug-dap`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `mojoFile` (JIT compile on launch) | 󱎕      | DAP via `adapters/dap.lua` (compile first, pass `program`); native AOT only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `buildArgs` in debug config        | 󰄬      | `config.debug.build_args` passed to `mojo build` in DAP + native adapters (completed 2026-08-18)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Attach to process                  | 󰄬      | Via `dap.configurations.mojo` `Attach to Process` entry                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -89,10 +89,10 @@
 
 | VS Code Feature              | Status | Notes                                         |
 | ---------------------------- | ------ | --------------------------------------------- |
-| Run Mojo File                | 󰄬      | `:MojoRun` opens terminal split               |
-| Run in Dedicated Terminal    | 󰄬      | `:MojoRunDedicated` dedicated buffer per file |
-| Right-click / contextual run | 󰄬      | Covered by `:MojoRun`                         |
-| Command palette run actions  | 󰄬      | Covered by `:MojoRun` / `:MojoRunDedicated`   |
+| Run Mojo File                | 󰄬      | `:Mojo run` opens terminal split                      |
+| Run in Dedicated Terminal    | 󰄬      | `:Mojo dedicated` dedicated buffer per file            |
+| Right-click / contextual run | 󰄬      | Covered by `:Mojo run`                                 |
+| Command palette run actions  | 󰄬      | Covered by `:Mojo run` / `:Mojo dedicated`             |
 
 ### Formatting (audited: 2026-12-17)
 
@@ -109,7 +109,7 @@
 | Syntax highlighting (26.6.1: `imm`/`__deinit__`) | 󰄬      | Grammar v2.1.0 highlights `imm`, `__deinit__`, `comptime`, and `var` modifiers |
 | `comptime` keyword support                       | 󰄬      | Treesitter parses it and highlights it (`@keyword`)                            |
 | Function modifier syntax                         | 󰄬      | Treesitter handles `var`/`mut`/`imm`                                           |
-| Restart extension command                        | 󰄬      | `:MojoRestartLSP` command                                                      |
+| Restart extension command                        | 󰄬      | `:Mojo restart` command                                                        |
 | Terminal env auto-activation                     | 󰄬      | `terminal.lua` — TermOpen autocmd                                              |
 
 ---
@@ -144,8 +144,8 @@
 | ----------------------------------------- | ------ | ----------------------------------------------------------------------- |
 | `mojo package` → `mojo precompile`        | 󱎕      | No references in codebase; terminal cmds fine                           |
 | `.mojopkg` deprecated → `.mojoc`          | 󰄬      | `.mojoc` added to filetype detection; `.mojo` covers JIT files          |
-| `mojo --print-cache-location`             | 󰄬      | `:MojoCacheLocation` user command (completed 2026-08-18)                |
-| `mojo --clear-cache`                      | 󰄬      | `:MojoClearCache` user command with confirmation (completed 2026-08-18) |
+| `mojo --print-cache-location`             | 󰄬      | `:Mojo cache-location` user command (completed 2026-08-18)              |
+| `mojo --clear-cache`                      | 󰄬      | `:Mojo clear-cache` user command with confirmation (completed 2026-08-18) |
 | LSP: docstring diagnostics off by default | 󱎕      | Server behavior; could expose `-check-docstrings` option                |
 | LSP: no folding-range support             | 󰄬      | Neovim falls back to indentation folding                                |
 | `--fp-mode`, `--lld-path` CLI flags       | 󱎕      | No plugin exposure; debug/native flows unaffected                       |

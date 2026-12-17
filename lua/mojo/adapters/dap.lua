@@ -203,7 +203,7 @@ function M.setup(opts)
 		return false
 	end
 
-	dap.adapters["mojo-lldb"] = function(callback, _)
+	local adapter_fn = function(callback, _)
 		local cmd, env_dir = env.get_dap_cmd()
 		if not cmd then
 			--- @diagnostic disable-next-line: param-type-mismatch
@@ -269,6 +269,11 @@ function M.setup(opts)
 		})
 	end
 
+	dap.adapters = dap.adapters or {}
+	if dap.adapters["mojo-lldb"] == nil then
+		dap.adapters["mojo-lldb"] = adapter_fn
+	end
+
 	local function build_config(name, build_opts)
 		build_opts = build_opts or {}
 		local cwd = vim.fn.getcwd()
@@ -303,7 +308,7 @@ function M.setup(opts)
 		return config
 	end
 
-	dap.configurations.mojo = {
+	local defaults = {
 		build_config("Debug Mojo File", { mojo_file = true, stop_on_entry = true }),
 		build_config("Debug Mojo File (with args)", {
 			mojo_file = true,
@@ -324,6 +329,26 @@ function M.setup(opts)
 			pid = require("dap.utils").pick_process,
 		},
 	}
+
+	dap.configurations = dap.configurations or {}
+	local existing = dap.configurations.mojo
+	if type(existing) ~= "table" then
+		existing = {}
+		dap.configurations.mojo = existing
+	end
+
+	local names = {}
+	for _, cfg in ipairs(existing) do
+		if type(cfg) == "table" and type(cfg.name) == "string" then
+			names[cfg.name] = true
+		end
+	end
+	for _, cfg in ipairs(defaults) do
+		if not names[cfg.name] then
+			table.insert(existing, cfg)
+			names[cfg.name] = true
+		end
+	end
 
 	return true
 end
