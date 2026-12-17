@@ -419,7 +419,7 @@ export default grammar({
         ),
       ),
     exception: $ => $._exception,
-    aliased_exception: $ => seq($._exception, $._alias),
+    aliased_exception: $ => seq(optional($._exception), $._alias),
     _exception: $ =>
       field(
         'type',

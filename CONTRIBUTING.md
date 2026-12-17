@@ -214,6 +214,7 @@ The plugin uses skills (in `.agents/skills/`) to automate workflows:
 
 | Skill                 | When to use                                                    |
 | --------------------- | -------------------------------------------------------------- |
+| `mojo-update-workflow` | Release/audit/feature update end-to-end: TODO → tasks → tests/docs/validation → community post |
 | `mojo-task-workflow`  | Executing a task from `docs/TODO.md`                           |
 | `mojo-todo-update`    | Updating `docs/TODO.md` / `docs/TODO-source-focus.md` after audit or task completion |
 | `mojo-community-post` | Drafting community update posts                                |

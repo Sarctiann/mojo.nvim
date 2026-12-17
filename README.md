@@ -98,7 +98,7 @@ Auto-activates the project environment in new shell terminal buffers. Detects sh
 
 ### Completion
 
-Provides keyword autocompletion for Mojo-specific keywords (55), builtin functions (43), standard library types (52), and snippets (16). Integrates with nvim-cmp and blink.cmp via dedicated adapters. Completion is context-aware — it defers to LSP completions after `.` and `:`.
+Provides keyword autocompletion for Mojo-specific keywords (58), builtin functions (44), standard library types (62), and snippets (19). Integrates with nvim-cmp and blink.cmp via dedicated adapters. Completion is context-aware — it defers to LSP completions after `.` and `:`.
 
 ### Run
 

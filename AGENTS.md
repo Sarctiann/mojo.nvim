@@ -85,6 +85,7 @@ starting a task:
 
 | Skill | When to load |
 |-------|-------------|
+| `mojo-update-workflow` | When a release, audit, or feature update needs the full cycle: TODO → all tasks → tests/docs/human validation → community post |
 | `mojo-task-workflow` | When executing any task from `docs/TODO.md` |
 | `mojo-todo-update` | When updating `docs/TODO.md` or `docs/TODO-source-focus.md` after an audit or completed task |
 | `mojo-community-post` | When drafting a community update post |

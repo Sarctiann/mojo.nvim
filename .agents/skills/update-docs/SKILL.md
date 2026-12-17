@@ -122,7 +122,7 @@ splitting into `docs/features.md` or adding screenshots/GIFs.
 - [ ] audit tables exist here (not in `docs/TODO.md`) and statuses (`󰄬`, `󱎕`, `󰅖`, `󰔟`) reflect current implementation
 - [ ] each audit table group heading includes an `(audited: YYYY-MM-DD)` date
 - [ ] VS Code audit version in the header is the latest (check `https://github.com/modular/vscode-mojo/blob/main/CHANGELOG.md`)
-- [ ] Mojo changelog audit covers the latest releases and grammar sync is noted
+- [ ] Mojo release audit covers the latest releases from https://mojolang.org/releases/ and grammar sync is noted
 - [ ] findings that need work are reflected as tasks in `docs/TODO.md` or explicitly scoped in specs/docs
 - [ ] no mutable TODO task-number references from this file (describe by date or spec instead)
 

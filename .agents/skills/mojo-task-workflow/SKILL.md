@@ -105,11 +105,18 @@ Project conventions:
 - Conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`)
 - No commits without user request
 
-### 5. Update documents
+### 5. Tests, documentation, and community post
 
+- Run the relevant tests and update fixtures for new behavior.
 - `README.md` — add to "What it provides" + feature details block
-- `AGENTS.md` — only if sovereignty rules or conventions change
-- `docs/posts/` — optionally draft a community update post (see `mojo-community-post`)
+- `AGENTS.md` / `CONTRIBUTING.md` — update if conventions, workflow, or skills change
+- `docs/TODO-source-focus.md` — update audit statuses/findings
+- Request required human-owned updates before claiming completion: README GIFs/screenshots/demo captures, manual debugger/visual checks, or config decisions. Give exact steps and wait for confirmation or explicit deferral.
+- Draft the community post with `mojo-community-post` unless the user explicitly opts out.
+
+For a release/audit/feature update that spans the whole cycle (audit TODO →
+all tasks → tests/docs/human validation → community post), load
+`mojo-update-workflow` and follow its four-phase checklist.
 
 Only after steps 2–4 are complete and tests pass, load `mojo-todo-update` to
 delete the completed task from `docs/TODO.md`, re-number remaining tasks,

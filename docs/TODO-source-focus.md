@@ -14,14 +14,23 @@
 > Tracks the vendored grammar in `tree-sitter/mojo/` against
 > [dmitry-salin/tree-sitter-mojo](https://github.com/dmitry-salin/tree-sitter-mojo).
 > Latest upstream release: `v2.1.0` (`482c211`, 2026-12-15 UTC / 2026-12-16 +0300).
-> Intentional local differences: `package.json` / `tree-sitter.json` metadata and
-> file-types, local `queries/tags.scm`, and omitted non-C bindings/examples/tests.
+> Intentional local differences: local patch to `aliased_exception` allowing an
+> omitted exception type (`except as error:`, required by Mojo 1.3.0), `package.json`
+> / `tree-sitter.json` metadata and file-types, local `queries/tags.scm`, and
+> omitted non-C bindings/examples/tests.
 
 | Upstream source                                   | Local vendored path                         | Status | Notes                                                                 |
 | ------------------------------------------------- | ------------------------------------------- | ------ | --------------------------------------------------------------------- |
-| `grammar.js`                                      | `tree-sitter/mojo/grammar.js`               | 󰄬      | Identical to `v2.1.0` (`482c211`)                                      |
-| `src/` (`grammar.json`, `node-types.json`, `parser.c`, `scanner.c`) | `tree-sitter/mojo/src/`                     | 󰄬      | Identical to `v2.1.0` (`482c211`)                                      |
+| `grammar.js`                                      | `tree-sitter/mojo/grammar.js`               | 󰄬      | `v2.1.0` (`482c211`) + local patch: `aliased_exception` accepts an omitted type (`except as error:`) |
+| `src/` (`grammar.json`, `node-types.json`, `parser.c`, `scanner.c`) | `tree-sitter/mojo/src/`                     | 󰄬      | Generated from the local grammar with tree-sitter-cli 0.26.9; scanner unchanged from `v2.1.0`          |
 | `nvim-queries/mojo/highlights.scm`                | `tree-sitter/mojo/queries/highlights.scm`   | 󰄬      | Identical to `v2.1.0` (`482c211`)                                      |
+
+Mojo v1.3.0 syntax check (audited: 2026-12-17): v2.1.0 plus the local
+`aliased_exception` patch parses `enum`, `union`, `guard`/`comptime guard`,
+multiple typed `except` clauses, bare `except`, untyped aliased
+`except as error:` handlers, and untyped/partially typed `lambda` inference.
+Preserve the local patch when syncing a future upstream grammar release until
+upstream ships the same fix.
 
 Re-verify on each Mojo release or when upstream pushes grammar/query changes,
 using the trigger in `.agents/skills/mojo-todo-update/SKILL.md`.
@@ -34,7 +43,7 @@ using the trigger in `.agents/skills/mojo-todo-update/SKILL.md`.
 > configuration, clear third-party augroups, overwrite user-owned tables, or
 > lose user settings depending on load order. The conform adapter issue is
 > resolved by PR #14 and is not listed below. All findings below were resolved
-> on 2026-12-17; no pending tasks remain in `docs/TODO.md`.
+> on 2026-12-17.
 
 | File                                    | Priority | Status | Resolution                                                                                                                                                                                                                                                                                         |
 | --------------------------------------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -134,9 +143,10 @@ using the trigger in `.agents/skills/mojo-todo-update/SKILL.md`.
 ## Mojo Language Changelog Audit (audited: 2026-12-17)
 
 > Based on Mojo v1.0.0 (2026-08-11), v1.1.0 (2026-09-17), v1.2.0 (2026-10-22),
-> plus grammar-only nightly coverage in tree-sitter-mojo v2.1.0 (2026-12-15).
-> Investigated: 2026-08-18 (v1.0.0), 2026-12-17 (v1.1.0/v1.2.0). Key: 󰄬 handled
-> | 󱎕 partial | 󰅖 gap | 󰔟 blocked
+> v1.3.0 (2026-12-17), plus grammar coverage in tree-sitter-mojo v2.1.0
+> (2026-12-15). Release notes index: https://mojolang.org/releases/.
+> Investigated: 2026-08-18 (v1.0.0), 2026-12-17 (v1.1.0/v1.2.0/v1.3.0). Key:
+> 󰄬 handled | 󱎕 partial | 󰅖 gap | 󰔟 blocked
 
 ### Mojo v1.0.0 — Keywords & Syntax (audited: 2026-08-18)
 
@@ -172,9 +182,9 @@ using the trigger in `.agents/skills/mojo-todo-update/SKILL.md`.
 
 | Mojo Change                                                        | Status | Notes                                                                                                          |
 | ------------------------------------------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------- |
-| `UnsafePointer` → `Pointer` unification                            | 󰄬      | Completion lists `Pointer` + `Mut/Imm/OptionalPointer`; `UnsafePointer` remains a deprecated 1.2 prelude alias |
+| `UnsafePointer` → `Pointer` unification                            | 󰄬      | Completion lists `Pointer` + `Mut/Imm/OptionalPointer`; `UnsafePointer` was a deprecated 1.2 alias, removed in 1.3.0 and now dropped from completion |
 | `InlineArray` → `Array`                                            | 󰄬      | `Array` added; `InlineArray` removed from completion (completed 2026-12-17)                                    |
-| `StringSlice` → `StringSpan`                                       | 󰄬      | `StringSpan` added; legacy `StringSlice` remains in 1.2 prelude as alias                                       |
+| `StringSlice` → `StringSpan`                                       | 󰄬      | `StringSpan` added; legacy `StringSlice` remains in the v1.3.0 prelude as a deprecated alias                    |
 | `ImplicitlyDestructible` → `Deinitable`                            | 󰄬      | `Deinitable` in prelude/grammar; completion lists concrete types, not traits                                   |
 | `SIMDSize` → `SIMDLength`; `size` → `length`                       | 󰄬      | `SIMDLength` added; no `SIMDSize` in completion                                                                |
 | `OwnedKwargsDict` → `StringDict`                                   | 󰄬      | `StringDict` added (completed 2026-08-18)                                                                      |
@@ -199,7 +209,7 @@ using the trigger in `.agents/skills/mojo-todo-update/SKILL.md`.
 | `async`/`await` → `__async`/`__await`                                   | 1.2.0         | 󰄬      | Completion uses prefixed spellings; grammar accepts both                                                      |
 | `()` vs `Tuple[]` empty tuple                                           | 1.2.0         | 󰄬      | Grammar handles; no plugin config needed                                                                      |
 | Walrus only updates existing variable                                   | 1.2.0         | 󱎕      | Compiler-enforced; completion/snippets unaffected                                                             |
-| `type` statement removed; `enum`/`union`/`guard`/`out` params (nightly) | 2.1.0 grammar | 󰄬      | Grammar v2.1.0 parses; fixtures use `comptime Name = Type`; stable-1.2 completion keeps unstable keywords out |
+| `type` statement removed; `enum`/`union`/`guard`/`out` params (nightly) | 2.1.0 grammar | 󰄬      | Grammar v2.1.0 parses; fixtures use `comptime Name = Type`; stabilized in 1.3.0 and added to completion below |
 | `@parameter` → `@__parameter` for legacy closures                       | 1.1.0         | 󱎕      | Grammar accepts decorator generically; no snippet                                                             |
 
 ### Mojo v1.1.0 & v1.2.0 — Tooling (audited: 2026-12-17)
@@ -227,3 +237,52 @@ using the trigger in `.agents/skills/mojo-todo-update/SKILL.md`.
 | `Layout` `alignment` param + `Alignment` type                                 | 1.2.0   | 󰄬      | `Alignment` added to completion types                               |
 | `InlineLevel`, `CompilationTarget` public types                               | 1.1.0   | 󰄬      | Added to completion types                                           |
 | `has_*_gpu_accelerator()`, `CoordLike.sum()`, `Coord.inner_product()` removed | 1.2.0   | 󰄬      | Not present in completion lists; use `CompilationTarget` predicates |
+
+### Mojo v1.3.0 — Language (audited: 2026-12-17)
+
+| Mojo Change                                                                 | Status | Notes                                                                                      |
+| --------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------ |
+| `enum` declarations and `case` patterns                                     | 󰄬      | Grammar v2.1.0 parses/highlights; `enum` keyword and snippet added to completion           |
+| `union` declarations and payload `case` patterns                            | 󰄬      | Grammar v2.1.0 parses/highlights; `union` keyword and snippet added to completion          |
+| `guard` statement, including `comptime guard` and `case` patterns           | 󰄬      | Grammar v2.1.0 parses; `guard` keyword and snippet added; fixture covers both forms        |
+| Multiple typed `except` clauses and final bare `except`                     | 󰄬      | Grammar v2.1.0 parses repeated clauses; fixture added                                      |
+| Untyped aliased handler `except as error:`                                  | 󰄬      | Local grammar patch (2026-12-17) allows omitted exception type; fixture added             |
+| Lambda type inference (partially typed and untyped, no parentheses)         | 󰄬      | Grammar v2.1.0 parses; fixture added                                                       |
+| `abi(.c)` calling convention shorthand and `CallingConvention` type         | 󰄬      | `CallingConvention` added to completion types; fixture added                               |
+| Typed pattern bindings, tuple destructuring, conditional-type refinement    | 󰄬      | Grammar/compiler behavior; no plugin config change                                         |
+| Vararg forwarding, auto-parameter `_` holes, dependent parameter defaults   | 󰄬      | Grammar/compiler behavior; no plugin config change                                         |
+| `@explicit_destroy` deprecated; trivial conformance flags renamed           | 󰄬      | Compiler diagnostics/API changes; no completion or snippet impact                          |
+| Legacy closures removed (`capturing`, `@__parameter`, capture decorators)   | 󰄬      | Grammar accepts capture-list closures; no snippets emit the removed syntax                 |
+| `match` non-exhaustive warnings and new compiler diagnostics                | 󰄬      | Compiler/LSP diagnostics consumed automatically; no plugin change                          |
+| Prelude renames (`Optional` `.some`/`.none`, numeric limits, `TypeList.Of`) | 󰄬      | Case/field/method-level names surfaced by LSP; curated completion list unchanged           |
+
+### Mojo v1.3.0 — Tooling (audited: 2026-12-17)
+
+| Mojo Change                                                                     | Status | Notes                                                                                              |
+| ------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------- |
+| LSP completion and signature help performance                                   | 󰄬      | Server-side improvement; no plugin change                                                          |
+| `mojo precompile --namespace` and `mojo doc --namespace`                        | 󱎕      | CLI-only options; not exposed in `:Mojo` commands                                                  |
+| Hidden `--elaboration-stats`, `--parser-stats`, `--max-expr-nesting-depth`      | 󱎕      | Hidden flags; not exposed in `:Mojo` commands; pass via CLI or `debug.build_args` for debug builds |
+| `--timing-json` / `--timing-file` elaboration and parser report output          | 󱎕      | Hidden flags; not exposed in `:Mojo` commands                                                      |
+| `mojo debug` forwards target options; `--march` / `--mcpu` honored              | 󰄬      | Upstream CLI behavior; compiler invocations inherit it                                             |
+| `mojo run` preserves crash signal; macOS crash reports off by default           | 󰄬      | Upstream runtime behavior; no plugin change                                                        |
+| Compiler cache shared across Mojo versions                                      | 󰄬      | `:MojoCacheLocation` / `:MojoClearCache` remain compatible                                          |
+| `mojo format` preserves `*args: *Ts` spacing                                    | 󰄬      | Formatter behavior via conform adapter; no configuration change                                   |
+| New hidden/forwarded run/precompile flags (`--warn-on-unstable-apis`, etc.)     | 󱎕      | CLI flags not exposed in `:Mojo` commands                                                          |
+
+### Mojo v1.3.0 — Stdlib (audited: 2026-12-17)
+
+| Mojo Change                                                                   | Status | Notes                                                                                                 |
+| ----------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| `UnsafePointer` alias and `std.memory.unsafe_pointer` removed                  | 󰄬      | `UnsafePointer` removed from completion types                                                         |
+| `ImmSpan`, `MutSpan` aliases stabilized                                       | 󰄬      | Added to completion types                                                                             |
+| `FileDescriptor`, `BorrowedFileDescriptor` added to `std.io`                  | 󰄬      | Added to completion types                                                                             |
+| `IOError`, `IOErrorKind` added to `std.io`                                    | 󰄬      | Added to completion types                                                                             |
+| Origin renames (`ImmAnyOrigin`, `Unsafe*UntrackedOrigin`)                     | 󰄬      | Added canonical names to completion types; deprecated aliases remain valid upstream                    |
+| `filter()` builtin added                                                      | 󰄬      | Added to completion builtins                                                                          |
+| Interior origins and stricter lifetime checks                                 | 󰄬      | Compiler diagnostics; no plugin change                                                                |
+| `Dict`/`Set` `HasherBuilder` parameter (`DefaultHashBuilder[DefaultHasher]`)   | 󰄬      | Trait-level API; curated completion lists concrete types, not traits                                  |
+| `StringSlice`, `Optional*Pointer`, `ImmutAnyOrigin`, prelude `alloc` deprecated | 󱎕     | Kept in completion while the v1.3.0 prelude still exports them; LSP warns on use                       |
+| Stdlib method/import renames (`Optional` cases, numeric limits, `std.traits`)  | 󰄬      | Method/case-level names via LSP; curated completion unchanged                                         |
+| `Optional` size reductions, `MaybeUninit` conformance, pointer/string API changes | 󰄬   | Method/behavior-level via LSP; no completion or snippet impact                                         |
+| New `Dict.keep_if`, Iterator `count`/`fold`/`reduce`, `Span.map_reduce`, etc.  | 󰄬      | Method-level via LSP; no completion list change                                                       |

@@ -77,7 +77,8 @@ when to create a task.
 
 ### 1. New Mojo language release
 
-Check: https://docs.modular.com/mojo/changelog
+Check: https://mojolang.org/releases/ (official release index; per-version notes
+live at https://mojolang.org/releases/v<version>/, e.g. `/releases/v1.3.0/`)
 
 - Scan for new syntax, keywords, or semantic changes
 - Does the treesitter grammar need updating?
@@ -87,6 +88,8 @@ Check: https://docs.modular.com/mojo/changelog
 - Output: update the relevant audit sections/tables in
   `docs/TODO-source-focus.md`; create tasks in `docs/TODO.md` for actionable
   gaps worth implementing; update specs/docs when behavior or decisions change
+- After updating the TODO, continue with `mojo-update-workflow` to execute all
+  tasks, update tests/docs and human-owned assets, and draft the community post
 
 ### 2. Upstream tree-sitter-mojo grammar update
 

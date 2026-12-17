@@ -43,11 +43,12 @@ local function check_absent(list, label, names)
 	end
 end
 
--- Types still in v1.2.0 prelude (legacy aliases retained upstream)
-check_present(completion.types, "types", { "StringSlice", "UnsafePointer" })
+-- Types still in v1.3.0 prelude (deprecated aliases retained upstream)
+check_present(completion.types, "types", { "StringSlice", "OptionalPointer" })
 
 -- Types: removed from stdlib -> must be removed; File -> FileHandle
 check_absent(completion.types, "types", {
+	"UnsafePointer",
 	"InlineArray",
 	"Result",
 	"Regex",
@@ -67,11 +68,22 @@ check_present(completion.types, "types", {
 	"MaybeUninit",
 	"CStringSpan",
 	"RawFileDescriptor",
+	"FileDescriptor",
+	"BorrowedFileDescriptor",
+	"IOError",
+	"IOErrorKind",
 	"Endian",
 	"Alignment",
+	"ImmSpan",
+	"MutSpan",
+	"CallingConvention",
+	"ImmAnyOrigin",
+	"UnsafeUntrackedOrigin",
+	"ImmUnsafeUntrackedOrigin",
+	"MutUnsafeUntrackedOrigin",
 })
 
--- Keywords: real v1.2.0 keywords missing
+-- Keywords: real v1.3.0 keywords missing
 check_present(completion.keywords, "keywords", {
 	"where",
 	"abi",
@@ -81,7 +93,7 @@ check_present(completion.keywords, "keywords", {
 	"__async",
 	"__await",
 })
-check_present(completion.keywords, "keywords", { "match", "case", "comptime" })
+check_present(completion.keywords, "keywords", { "match", "case", "comptime", "enum", "union", "guard" })
 
 -- Keywords: stale (removed in v1.1.0 / superseded in v1.2.0)
 check_absent(completion.keywords, "keywords", {
@@ -105,7 +117,7 @@ check_absent(completion.builtins, "builtins", {
 })
 
 -- Builtins: in prelude but missing -> added
-check_present(completion.builtins, "builtins", { "alloc", "index", "deinit", "hash_bytes" })
+check_present(completion.builtins, "builtins", { "alloc", "index", "deinit", "hash_bytes", "filter" })
 
 -- Snippets: ldef emits `let` which is not in the grammar -> removed
 local ldef = nil
@@ -121,7 +133,7 @@ else
 	fail("snippets should not contain ldef (emits invalid `let`)")
 end
 
--- Snippets: match / pattern-matching snippets present
+-- Snippets: match / pattern-matching / 1.3 declaration snippets present
 local function find_snippet(trigger)
 	for _, s in ipairs(completion.snippets) do
 		if s.trigger == trigger then
@@ -144,7 +156,7 @@ else
 	fail("comptime snippet should emit 'comptime <Name> = <Type>'")
 end
 
-for _, trigger in ipairs({ "match", "ifcase", "whilecase" }) do
+for _, trigger in ipairs({ "match", "ifcase", "whilecase", "enum", "union", "guard" }) do
 	if find_snippet(trigger) then
 		pass("snippets contains " .. trigger)
 	else

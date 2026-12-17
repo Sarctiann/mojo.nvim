@@ -55,6 +55,7 @@ Special thanks to @handle for <contribution>!
 - Always include the repo link in the title (first line)
 - Use the 🔥 emoji in the title — never Nerd Font icons
 - Focus on plugin tooling for Mojo — avoid repo maintenance (scripts, docs, README changes)
+- Keep the draft updated automatically if a subsequent fix invalidates a claim; do not ask the user whether to sync it
 
 ## Reference
 
