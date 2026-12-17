@@ -191,7 +191,9 @@ the local mojo.nvim, not whatever is installed in the runner's config.
 **Existing tests:** `tests/test_queries.lua` (treesitter), `tests/test_completion.lua` (completion), `tests/test_detect.lua` (env),
 `tests/test_lualine.lua` (statusline), `tests/test_commands.lua` (commands),
 `tests/test_sdk_path.lua` (SDK path), `tests/test_status.lua` (status),
-`tests/test_version.lua` (version), `tests/test_dap.lua` (debug adapters + native fallback).
+`tests/test_version.lua` (version), `tests/test_dap.lua` (debug adapters + native fallback),
+`tests/test_blink.lua` (blink.cmp adapter), `tests/test_nvim_cmp.lua` (nvim-cmp adapter),
+`tests/test_setup_idempotence.lua` (repeated setup + LazyVim helper copying).
 
 **Test pattern:**
 

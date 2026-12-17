@@ -1,7 +1,7 @@
 # Completion Adapters for nvim-cmp and blink.cmp — Design
 
 **Status:** Implemented
-**Divergence:** Mojo v1.0.0b2 removed `fn` and `register_passable` — these were dropped from the keyword list. `fn`/`sfn` snippets changed to `def`/`sdef`. 11 new stdlib types added. Current source audits live in `docs/TODO-source-focus.md`.
+**Divergence:** Mojo v1.0.0b2 removed `fn` and `register_passable` — these were dropped from the keyword list. `fn`/`sfn` snippets changed to `def`/`sdef`. 11 new stdlib types added. Current source audits live in `docs/TODO-source-focus.md`. As of 2026-12-17, blink.cmp registers the provider and Mojo filetype source through runtime APIs without calling `blink.setup()`, and nvim-cmp merges the `mojo` source into existing Mojo filetype config while guarding source registration.
 
 ## Goal
 
