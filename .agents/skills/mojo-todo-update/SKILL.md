@@ -1,6 +1,6 @@
 ---
 name: mojo-todo-update
-description: Use when maintaining docs/TODO.md or docs/TODO-source-focus.md after investigating Mojo language changes, VS Code releases, Neovim plugin API changes, completing a task, auditing new tooling, or when asked to abort/cerrar/terminar/limpiar pending TODO items.
+description: Use when maintaining docs/TODO.md or docs/TODO-source-focus.md after investigating Mojo language changes, upstream tree-sitter-mojo grammar updates, VS Code releases, Neovim plugin API changes, completing a task, auditing new tooling, or when asked to abort/cerrar/terminar/limpiar pending TODO items.
 license: MIT
 compatibility: opencode
 metadata:
@@ -29,7 +29,7 @@ never belongs in `docs/TODO.md`; actionable tasks never belong in
 
 Deleting an entry from `docs/TODO.md` requires either:
 
-1. Trigger 5 ("Task completed"): the task was actually implemented and
+1. Trigger 6 ("Task completed"): the task was actually implemented and
    verified (tests/commands pass, docs updated), or
 2. The user's explicit instruction to discard that task without implementing it.
 
@@ -88,7 +88,28 @@ Check: https://docs.modular.com/mojo/changelog
   `docs/TODO-source-focus.md`; create tasks in `docs/TODO.md` for actionable
   gaps worth implementing; update specs/docs when behavior or decisions change
 
-### 2. New VS Code extension release
+### 2. Upstream tree-sitter-mojo grammar update
+
+Check: https://github.com/dmitry-salin/tree-sitter-mojo (recent commits, releases/tags, and `nvim-queries/mojo/highlights.scm`)
+
+mojo.nvim vendors this grammar in `tree-sitter/mojo/`; the adoption rationale is
+in `docs/superpowers/specs/2026-07-19-adopt-dmitry-salin-grammar-design.md`.
+
+- Compare local `tree-sitter/mojo/grammar.js`, `src/grammar.json`,
+  `src/node-types.json`, `src/parser.c`, `src/scanner.c`, and
+  `queries/highlights.scm` against upstream `main` / the latest tag (upstream
+  highlights live at `nvim-queries/mojo/highlights.scm`)
+- Review upstream commits for new syntax, keywords, node names, query captures,
+  or release tags affecting Mojo 1.x/nightly support
+- Account for intentional local customizations: `package.json` /
+  `tree-sitter.json` metadata and file-types, local `queries/tags.scm`, and
+  omitted non-C bindings/examples/tests
+- Output: update the vendored grammar audit in `docs/TODO-source-focus.md` with
+  the synced commit/tag/date; sync grammar/queries and fixtures if needed;
+  create tasks in `docs/TODO.md` for actionable gaps; update specs/docs when
+  behavior changes
+
+### 3. New VS Code extension release
 
 Check: `https://github.com/modular/vscode-mojo/blob/main/CHANGELOG.md`
 
@@ -99,7 +120,7 @@ Check: `https://github.com/modular/vscode-mojo/blob/main/CHANGELOG.md`
 - Output: update the audit tables in `docs/TODO-source-focus.md`; create tasks in
   `docs/TODO.md` for each 󰅖 or 󱎕 worth implementing
 
-### 3. New Mojo tool (LSP, debugger, formatter, CLI)
+### 4. New Mojo tool (LSP, debugger, formatter, CLI)
 
 - Check pixi/venv `bin/` for new binaries (e.g. `mojo-lldb-dap`, `mojo-lsp-server`)
 - Check `lib/` for supporting files (e.g. `lldb-visualizers/`)
@@ -107,7 +128,7 @@ Check: `https://github.com/modular/vscode-mojo/blob/main/CHANGELOG.md`
 - Output: record the finding/status in `docs/TODO-source-focus.md`; add task
   entries in `docs/TODO.md` for missing discovery or integration
 
-### 4. Neovim plugin API change
+### 5. Neovim plugin API change
 
 Triggers: nvim-dap, nvim-lspconfig, nvim-treesitter, conform.nvim, blink.cmp, nvim-cmp, lualine.nvim
 
@@ -119,7 +140,7 @@ Triggers: nvim-dap, nvim-lspconfig, nvim-treesitter, conform.nvim, blink.cmp, nv
   adapters or add tasks in `docs/TODO.md` for required changes; update specs if
   the adapter design changes
 
-### 5. Task completed
+### 6. Task completed
 
 Apply this trigger only when the task was actually implemented and verified,
 or the user explicitly confirmed discarding it without implementation.
@@ -134,7 +155,7 @@ or the user explicitly confirmed discarding it without implementation.
   state below
 - Load `update-docs` to audit docs consistency after the TODO change
 
-### 6. New feature gap discovered
+### 7. New feature gap discovered
 
 - If the gap blocks a sovereignty rule → P0
 - If it matches VS Code parity → P1

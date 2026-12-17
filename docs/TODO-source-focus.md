@@ -9,6 +9,23 @@
 > Status key: 󰄬 handled/implemented | 󱎕 partial | 󰅖 missing/gap | 󰔟 blocked (no
 > upstream binary).
 
+## Upstream tree-sitter-mojo Audit (audited: 2026-12-17)
+
+> Tracks the vendored grammar in `tree-sitter/mojo/` against
+> [dmitry-salin/tree-sitter-mojo](https://github.com/dmitry-salin/tree-sitter-mojo).
+> Latest upstream release: `v2.1.0` (`482c211`, 2026-12-15 UTC / 2026-12-16 +0300).
+> Intentional local differences: `package.json` / `tree-sitter.json` metadata and
+> file-types, local `queries/tags.scm`, and omitted non-C bindings/examples/tests.
+
+| Upstream source                                   | Local vendored path                         | Status | Notes                                                                 |
+| ------------------------------------------------- | ------------------------------------------- | ------ | --------------------------------------------------------------------- |
+| `grammar.js`                                      | `tree-sitter/mojo/grammar.js`               | 󰄬      | Identical to `v2.1.0` (`482c211`)                                      |
+| `src/` (`grammar.json`, `node-types.json`, `parser.c`, `scanner.c`) | `tree-sitter/mojo/src/`                     | 󰄬      | Identical to `v2.1.0` (`482c211`)                                      |
+| `nvim-queries/mojo/highlights.scm`                | `tree-sitter/mojo/queries/highlights.scm`   | 󰄬      | Identical to `v2.1.0` (`482c211`)                                      |
+
+Re-verify on each Mojo release or when upstream pushes grammar/query changes,
+using the trigger in `.agents/skills/mojo-todo-update/SKILL.md`.
+
 ## Integration Configuration Audit (audited: 2026-12-17)
 
 > **Integration-configuration audit (audited: 2026-12-17).** Triggered by PR
