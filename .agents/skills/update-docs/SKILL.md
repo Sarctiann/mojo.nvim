@@ -111,6 +111,7 @@ splitting into `docs/features.md` or adding screenshots/GIFs.
 - [ ] tasks are numbered sequentially with no gaps (across priority sections)
 - [ ] if tasks exist: no `## All up to date` placeholder remains
 - [ ] if no tasks remain: the document contains only `## All up to date` with a single `- [x] YYYY-MM-DD: <mojo-version>` line
+- [ ] if `All up to date` is present, verify removed tasks were actually implemented/verified (code/tests/docs) or explicitly discarded by the user; flag bulk-clearing without evidence
 - [ ] no duplicate or orphaned entries
 
 ---
